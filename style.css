@@ -30,12 +30,16 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .total { font-size: 1.15rem; margin: 1.5rem 0 1rem; }
 .total b { font-family: Fraunces, serif; font-size: 1.6em; font-weight: 600; }
 .total small { color: var(--soft); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; }
-.tile { display: grid; gap: .1rem; padding: 1.1rem 1.2rem; border-radius: 14px; background: var(--c); color: #fff; text-decoration: none; transition: transform .15s; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.tile { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--c); color: #fff; text-decoration: none; transition: transform .15s; box-shadow: 0 0 0 1px var(--line); }
 .tile:hover { transform: translateY(-3px); }
-.tile b { font-family: Fraunces, serif; font-size: 2.2rem; font-weight: 600; line-height: 1; }
-.tile span { font-size: 1.1rem; }
-.tile small { opacity: .85; font-size: .82rem; margin-top: .4rem; }
+.tile img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #fff; }
+.tile .tb { display: block; padding: .7rem .9rem .8rem; }
+.tile b { font-family: Fraunces, serif; font-size: 1.8rem; font-weight: 600; line-height: 1; }
+.tile .tb > span { font-size: 1.05rem; }
+.tile small { display: block; opacity: .9; font-size: .8rem; margin-top: .3rem; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tiles { gap: .5rem; } .tile .tb { padding: .5rem .6rem .6rem; } .tile b { font-size: 1.35rem; } .tile .tb > span { font-size: .9rem; } .tile small { font-size: .72rem; } }
 
 .legend, .months { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chip { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .9rem; }
@@ -117,12 +121,7 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 body { padding-left: 8px; }
 body::before { content: ""; position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: 8px; background: linear-gradient(#c8861a 0 25%, #4f5bd5 0 50%, #0f8a94 0 75%, #9b4fd1 0); }
 
-.guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
-.guide { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; }
-.guide img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); transition: transform .15s; }
 .guide:hover img { transform: translateY(-3px); }
-.guide b { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.15rem; margin-top: .3rem; }
-.guide span { color: var(--soft); font-size: .9rem; }
 
 /* Phones: header scrolls away (it would cover a third of the screen), brand on one line, readout stacked. */
 .brand span { white-space: nowrap; }

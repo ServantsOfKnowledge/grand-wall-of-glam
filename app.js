@@ -218,8 +218,8 @@ function drawTop() {
   const countries = new Set([...WALL.map(a => a.country), ...TYPES.flatMap(t => (WORLD[t] || []).map(p => p[3]))].filter(Boolean)).size;
   const loading = TYPES.some(t => !WORLD[t]);
   $('total').innerHTML = `<b>${all.toLocaleString()}</b> places in <b>${countries}</b> countries${loading ? ' <small>(world maps still loading…)</small>' : ''}`;
-  $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><b>${count(t).toLocaleString()}</b><span>${T[t].name.toLowerCase()}</span>
-    <small>${WALL.filter(a => a.t === t).length} hand-picked on the Wall of ${T[t].name} ›</small></a>`).join('');
+  $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
+    <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`).join('');
   $('legend').innerHTML = TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
 }
 
