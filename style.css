@@ -48,9 +48,6 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 #cv { display: block; width: 100%; cursor: pointer; }
 .maphead { position: absolute; left: 1rem; top: .6rem; margin: 0; pointer-events: none; font-size: .95rem; }
 .maphead b { font-family: Fraunces, serif; font-size: 1.6rem; font-weight: 600; }
-.time { display: flex; align-items: center; gap: .8rem; margin-top: .8rem; }
-.time input { flex: 1; accent-color: var(--ink); }
-.time output { min-width: 5.5em; font-family: Fraunces, serif; font-size: 1.2rem; text-align: right; }
 #play { padding: .4rem .9rem; border-radius: 99px; border: 0; background: var(--ink); color: var(--paper); white-space: nowrap; }
 .note { color: var(--soft); font-size: .85rem; }
 .card { margin-top: 1rem; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); max-width: 640px; }
@@ -86,3 +83,32 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .sok { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 14px clamp(1rem, 4vw, 3rem) max(14px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
 .sok .give { flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; text-decoration: none; }
 .sok .give:hover { filter: brightness(1.1); }
+
+/* Year ruler and story cards, after the Gandhi Sanchaya life map. */
+.time-ruler { width: 100%; margin: 0 auto 6px; user-select: none; touch-action: pan-y; }
+.time-ruler-read { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+.time-ruler-read strong { font: 600 1.7rem/1.1 Fraunces, Georgia, serif; }
+.time-ruler-read span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.time-ruler svg { display: block; width: 100%; cursor: grab; }
+.time-ruler.dragging svg { cursor: grabbing; }
+.tr-rule, .tr-tick { stroke: #b5b5b5; stroke-width: 1; }
+.tr-major { stroke: var(--ink); stroke-width: 1; }
+.tr-band { fill: var(--land); opacity: .6; }
+.tr-era { fill: var(--soft); font: 600 10px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.tr-num { fill: var(--soft); font: 11px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.tr-name { fill: var(--ink); font: italic 12.5px Fraunces, Georgia, serif; }
+.tr-mark { stroke-width: 2; cursor: pointer; }
+.tr-mark:hover { stroke-width: 4; }
+.tr-needle { stroke: #b3261e; stroke-width: 1.6; }
+.tr-needle-head { fill: #b3261e; }
+.toolbar { display: flex; justify-content: center; gap: .5rem; margin: 0 0 .8rem; }
+.rail { position: relative; display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.rail button { flex: none; width: 210px; min-height: 120px; overflow: hidden; text-align: left; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 10px 12px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; }
+.rail button:hover { border-color: var(--soft); border-top-color: var(--c); }
+.rail button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--ink); }
+.rail img { flex: none; width: 100%; height: 56px; object-fit: cover; border-radius: 4px; }
+.rail .when { font-size: 11px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.rail strong { flex: none; font: 600 .95rem/1.3 Fraunces, Georgia, serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rail em { font-style: normal; font-size: .8rem; color: var(--soft); margin-top: auto; }
+.rail p { color: var(--soft); margin: 8px 4px; }
+@media (max-width: 600px) { .rail button { width: 160px; } }

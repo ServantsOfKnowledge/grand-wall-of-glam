@@ -6,14 +6,14 @@ const T = {
   archives: { name: 'Archives', c: '#0f8a94', hash: 'a-' },
   museums: { name: 'Museums', c: '#9b4fd1', hash: 'a-' },
 };
-const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500;
+const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500, MIN = 1450;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const site = t => `../wall-of-${t}/`, link = a => site(a.t) + '#' + T[a.t].hash + a.id;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 
-let WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1;
+let WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
 const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country], wall places left out
 
 // ---- map: equirectangular, same projection as geo.js
@@ -22,7 +22,7 @@ const LAND = Object.values(GEO.countries).map(d => new Path2D(d));
 const shown = (y, yr) => yr >= NOW || (y != null && y <= yr);
 
 function drawMap() {
-  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, s = w / GEO.W, yr = +$('yr').value, g = cv.getContext('2d');
+  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, s = w / GEO.W, yr = year, g = cv.getContext('2d');
   cv.width = w * r; cv.height = GEO.H * s * r; cv.style.height = GEO.H * s + 'px';
   g.setTransform(r * s, 0, 0, r * s, 0, 0);
   const css = getComputedStyle(document.body);
@@ -38,17 +38,20 @@ function drawMap() {
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
     g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
   }
-  $('yrout').textContent = yr >= NOW ? 'Today' : 'by ' + yr;
   $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places today' : `places founded by ${yr}`}`;
 }
 
 function pick(e) {  // nearest wall place to a click, within 12 px
-  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W, yr = +$('yr').value;
+  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W, yr = year;
   let best, bd = 144;
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
     const d = (X(a.lon) * s - (e.clientX - b.left)) ** 2 + (Y(a.lat) * s - (e.clientY - b.top)) ** 2;
     if (d < bd) { bd = d; best = a; }
   }
+  show(best);
+}
+
+function show(best) {
   const card = $('card');
   card.hidden = !best;
   if (best) card.innerHTML = `<span class="tag" style="--c:${T[best.t].c}">${T[best.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
@@ -59,12 +62,108 @@ function pick(e) {  // nearest wall place to a click, within 12 px
 let timer;
 function play() {
   if (timer) return stop();
-  const yr = $('yr');
-  if (+yr.value >= NOW) yr.value = FROM;
+  if (year >= NOW) setYear(MIN, true);
   $('play').textContent = '❚❚ Pause';
-  timer = setInterval(() => { yr.value = Math.min(NOW, +yr.value + 4); drawMap(); if (+yr.value >= NOW) stop(); }, 90);
+  timer = setInterval(() => { setYear(year + 2, true); if (year >= NOW) stop(); }, 110);
 }
-function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play the centuries'; }
+function setYear(v, playing) {
+  if (!playing) stop();
+  const y = Math.max(MIN, Math.min(NOW, Math.round(v)));
+  if (y === year) return;
+  year = y; drawMap(); ruler.draw?.(); drawRail();
+}
+
+// ---- year ruler: the needle stays in the middle and the years slide beneath it.
+// Ported from the Gandhi Sanchaya life map (after the Karnata Sanchaya timeline and Palimpsest, github.com/bebhuvan/Palimpsest, MIT).
+const ERAS = [[1450, 1599, 'Renaissance collections'], [1600, 1749, 'Cabinets of curiosity'], [1750, 1849, 'Enlightenment and revolution'],
+  [1850, 1913, 'The public institution'], [1914, 1945, 'World wars'], [1946, 1989, 'Independence and rebuilding'], [1990, 2009, 'The digital turn'], [2010, 9999, 'Open access']];
+const HALF = w => Math.max(8, Math.min(40, w * 0.028)); // years either side of the needle grow with the ruler's width
+const svg = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const famous = () => { const seen = new Set(); return WALL.filter(a => a.founded >= MIN && on.has(a.t) && !seen.has(a.name) && seen.add(a.name)); };
+
+function ruler() {
+  const box = $('ruler'), H = 66, RULE = 40;
+  const read = document.createElement('div'), s = svg('svg', { role: 'slider', tabindex: 0, height: H, 'aria-valuemin': MIN, 'aria-valuemax': NOW, 'aria-label': 'Year: drag, tap or use the arrow keys' });
+  read.className = 'time-ruler-read';
+  box.replaceChildren(read, s);
+  let width = box.clientWidth || 900, drag = null;
+  const ppy = () => (width / 2 - 10) / HALF(width);
+  function draw() {
+    const half = HALF(width), p = ppy(), cx = width / 2, lo = Math.max(MIN, year - half), hi = Math.min(NOW + 1, year + 1 + half);
+    const era = ERAS.find(e => year >= e[0] && year <= e[1]), Xm = y => cx + (y - year - 0.5) * p;
+    read.innerHTML = `<strong>${year >= NOW ? 'Today' : year}</strong><span>${esc(era?.[2])}</span>`;
+    s.setAttribute('viewBox', `0 0 ${width} ${H}`);
+    s.setAttribute('aria-valuenow', year);
+    s.setAttribute('aria-valuetext', `${year} ${era?.[2] || ''}`);
+    const kids = [];
+    ERAS.forEach(([from, to, label], i) => {
+      if (to + 1 < lo || from > hi) return;
+      const x0 = Xm(Math.max(from, lo)), x1 = Xm(Math.min(to + 1, hi)), lw = label.length * 7.4 + 24, mid = (x0 + x1) / 2;
+      if (i % 2) kids.push(svg('rect', { class: 'tr-band', x: x0, y: 2, width: Math.max(0, x1 - x0), height: RULE - 2 }));
+      if (x1 - x0 > lw && Math.abs(mid - cx) > lw / 2 + 6) kids.push(svg('text', { class: 'tr-era', x: mid, y: 13, 'text-anchor': 'middle' }, label));
+    });
+    kids.push(svg('line', { class: 'tr-rule', x1: Xm(lo), x2: Xm(hi), y1: RULE, y2: RULE }));
+    const label = [1, 2, 5, 10, 20].find(n => n * p >= (width < 600 ? 44 : 60)) || 20;
+    for (let y = Math.ceil(lo); y <= hi; y++) {
+      const major = y % label === 0;
+      if (!major && p < 5 && y % 5) continue;
+      kids.push(svg('line', { class: major ? 'tr-major' : 'tr-tick', x1: Xm(y), x2: Xm(y), y1: RULE, y2: RULE + (major ? 9 : y % 5 ? 3.5 : 6) }));
+      if (major && Math.abs(y - year) * p > 26 && y <= NOW) kids.push(svg('text', { class: 'tr-num', x: Xm(y + 0.5), y: 58, 'text-anchor': 'middle' }, y));
+    }
+    const near = famous().filter(a => a.founded >= lo && a.founded <= hi);
+    for (const a of near) {
+      const mark = svg('line', { class: 'tr-mark', x1: Xm(a.founded + 0.5), x2: Xm(a.founded + 0.5), y1: RULE - 9, y2: RULE, stroke: T[a.t].c });
+      mark.append(svg('title', {}, `${a.founded}: ${a.name}`));
+      mark.addEventListener('pointerdown', e => e.stopPropagation());
+      mark.addEventListener('click', () => { setYear(a.founded); show(a); });
+      kids.push(mark);
+    }
+    // Name at most two places: the nearest on each side that clear the needle and each other.
+    if (width >= 600) {
+      const taken = [];
+      for (const a of near.sort((a, b) => Math.abs(a.founded - year) - Math.abs(b.founded - year))) {
+        if (taken.length >= 2) break;
+        const px = Xm(a.founded + 0.5), w = a.name.length * 6.4 + 8, left = px < cx, x0 = left ? px - w : px, x1 = left ? px : px + w;
+        if ((x0 < cx + 8 && x1 > cx - 8) || x0 < width * 0.08 || x1 > width * 0.92 || taken.some(r => x0 < r.b + 14 && x1 > r.a - 14)) continue;
+        taken.push({ a: x0, b: x1 });
+        kids.push(svg('text', { class: 'tr-name', x: px + (left ? -4 : 4), y: 30, 'text-anchor': left ? 'end' : 'start' }, a.name));
+      }
+    }
+    kids.push(svg('line', { class: 'tr-needle', x1: cx, x2: cx, y1: 2, y2: RULE + 14 }), svg('path', { class: 'tr-needle-head', d: `M${cx - 5} 0h10l-5 7z` }));
+    s.replaceChildren(...kids);
+  }
+  s.addEventListener('pointerdown', e => { drag = { x: e.clientX, year, moved: false }; s.setPointerCapture(e.pointerId); box.classList.add('dragging'); });
+  s.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true; if (drag.moved) setYear(drag.year - dx / ppy()); });
+  s.addEventListener('pointerup', e => {
+    const d = drag; drag = null; box.classList.remove('dragging');
+    if (d && !d.moved) { const r = s.getBoundingClientRect(); setYear(Math.floor(year + 0.5 + (e.clientX - r.left - width / 2) / ppy())); } // a tap moves the needle to the tapped year
+  });
+  s.addEventListener('pointercancel', () => { drag = null; box.classList.remove('dragging'); });
+  s.addEventListener('keydown', e => {
+    const keys = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 };
+    if (e.key in keys) { e.preventDefault(); setYear(year + keys[e.key] * (e.shiftKey ? 5 : 1)); }
+    else if (e.key === 'Home') { e.preventDefault(); setYear(MIN); } else if (e.key === 'End') { e.preventDefault(); setYear(NOW); }
+  });
+  new ResizeObserver(() => { width = box.clientWidth || width; draw(); }).observe(box);
+  ruler.draw = draw;
+}
+
+// Story cards under the map: the wall's places founded around the needle's year, nearest first in time order.
+const photo = name => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name.replace(/ /g, '_'))}?width=320`;
+function drawRail() {
+  const half = HALF($('ruler').clientWidth || 900), list = famous().filter(a => Math.abs(a.founded - Math.min(year, NOW - half)) <= half).sort((a, b) => a.founded - b.founded);
+  $('rail').innerHTML = list.map(a => `<button type="button" role="listitem" data-id="${esc(a.t + '/' + a.id)}" style="--c:${T[a.t].c}" aria-pressed="${a.founded === year}">
+    ${a.photo ? `<img src="${photo(a.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    <span class="when">${a.founded} · ${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span><strong>${esc(a.name)}</strong><em>${esc([a.city, a.country].filter(Boolean).join(', '))}</em></button>`).join('')
+    || '<p>No place on the walls was founded within these years. Drag the ruler.</p>';
+  const hit = $('rail').querySelector('[aria-pressed="true"]'), rail = $('rail');
+  if (hit) rail.scrollLeft = hit.offsetLeft - rail.clientWidth / 2 + hit.clientWidth / 2;  // not scrollIntoView: that also scrolls the page while playing
+}
+$('rail').addEventListener('click', e => {
+  const b = e.target.closest('[data-id]'), a = b && WALL.find(x => x.t + '/' + x.id === b.dataset.id);
+  if (a) { setYear(a.founded); show(a); }
+});
 
 // ---- tiles, legend, totals
 function drawTop() {
@@ -116,7 +215,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); }
+function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -124,11 +223,11 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.t) { on.has(b.dataset.t) ? on.delete(b.dataset.t) : on.add(b.dataset.t); drawAll(); }
   else if (b.dataset.m) { month = +b.dataset.m; drawEvents(); }
-  else if (b.dataset.y) { stop(); $('yr').value = b.dataset.y; drawMap(); $('map').scrollIntoView({ behavior: 'smooth' }); }
+  else if (b.dataset.y) { setYear(+b.dataset.y); $('map').scrollIntoView({ behavior: 'smooth' }); }
 });
-$('yr').max = NOW; $('yr').value = NOW;
-$('yr').addEventListener('input', () => { stop(); drawMap(); });
 $('play').addEventListener('click', play);
+$('today').addEventListener('click', () => setYear(NOW));
+ruler();
 $('cv').addEventListener('click', pick);
 addEventListener('resize', drawMap);
 $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}</a>`).join(', ');
