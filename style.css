@@ -1,6 +1,6 @@
 /* Same family as the four walls: white paper, ink, Fraunces for headings, Inter for text.
    Each wall keeps its own colour; the portal itself is ink, so the four colours carry the page. */
-:root { --paper: #fffdf8; --ink: #1c1917; --soft: #57534e; --line: #e7e2d9; --land: #ebe6dc; --card: #fff; color-scheme: light dark; }
+:root { --paper: #fff; --ink: #1c1917; --soft: #57534e; --line: #e7e2d9; --land: #ece9e4; --card: #fff; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --paper: #15130f; --ink: #f2eee6; --soft: #a8a29e; --line: #2e2a24; --land: #2a2620; --card: #1d1a15; } }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 64px; }
