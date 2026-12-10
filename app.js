@@ -14,7 +14,10 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 
 let NEWS = [], focus = null, near = null, HIDDEN = [], WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
-const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country], wall places left out
+const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country, name, qid, city, state], wall places left out
+let PLACE = { q: '', cont: '', country: '', state: '' }, CONT = {}, VIEW = { x: 0, y: 0, k: 1 };  // the finder's choice, country -> continent, map zoom
+const inPlace = (country, state, name) => (!PLACE.cont || CONT[country] === PLACE.cont) && (!PLACE.country || country === PLACE.country) && (!PLACE.state || state === PLACE.state) && (!PLACE.q || String(name).toLowerCase().includes(PLACE.q));
+const inA = a => inPlace(a.country, a.state, a.name), inW = p => inPlace(p[3], p[7], p[4]);
 
 // ---- map: equirectangular, same projection as geo.js
 const X = lon => (lon + 180) / 360 * GEO.W, Y = lat => (GEO.N - lat) / (GEO.N - GEO.S) * GEO.H;
@@ -22,9 +25,9 @@ const LAND = Object.values(GEO.countries).map(d => new Path2D(d));
 const shown = (y, yr) => yr >= NOW || (y != null && y <= yr);
 
 function drawMap() {
-  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, s = w / GEO.W, yr = year, g = cv.getContext('2d');
-  cv.width = w * r; cv.height = GEO.H * s * r; cv.style.height = GEO.H * s + 'px';
-  g.setTransform(r * s, 0, 0, r * s, 0, 0);
+  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, s0 = w / GEO.W, s = s0 * VIEW.k, yr = year, g = cv.getContext('2d');
+  cv.width = w * r; cv.height = GEO.H * s0 * r; cv.style.height = GEO.H * s0 + 'px';
+  g.setTransform(r * s, 0, 0, r * s, -VIEW.x * r * s, -VIEW.y * r * s);
   const css = getComputedStyle(document.body);
   g.fillStyle = css.getPropertyValue('--land'); LAND.forEach(p => g.fill(p));
   let n = 0;
@@ -32,10 +35,10 @@ function drawMap() {
   g.globalAlpha = 0.5;
   for (const t of TYPES) if (on.has(t)) {
     g.fillStyle = T[t].c;
-    for (const p of WORLD[t] || []) if (shown(p[2], yr)) { g.fillRect(X(p[1]) - dot / 2, Y(p[0]) - dot / 2, dot, dot); n++; }
+    for (const p of WORLD[t] || []) if (shown(p[2], yr) && inW(p)) { g.fillRect(X(p[1]) - dot / 2, Y(p[0]) - dot / 2, dot, dot); n++; }
   }
   g.globalAlpha = 1; g.strokeStyle = css.getPropertyValue('--paper'); g.lineWidth = 1 / s;
-  for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
+  for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
     g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
   }
   if (focus) { g.strokeStyle = css.getPropertyValue('--ink'); g.lineWidth = 2 / s; g.beginPath(); g.arc(X(focus.lon), Y(focus.lat), 9 / s, 0, 7); g.stroke(); }
@@ -43,14 +46,15 @@ function drawMap() {
     g.strokeStyle = '#b3261e'; g.lineWidth = 1.5 / s; g.beginPath(); g.arc(X(near.lon), Y(near.lat), Math.max(4 / s, near.r / 111 * GEO.W / 360), 0, 7); g.stroke();
     g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X(near.lon), Y(near.lat), 4 / s, 0, 7); g.fill();
   }
-  $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places today' : `places founded by ${yr}`}`;
+  const at = PLACE.state ? `${PLACE.state}, ${PLACE.country}` : PLACE.country || PLACE.cont, named = PLACE.q ? ` matching “${PLACE.q}”` : '';
+  $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places' : `places founded by ${yr}`}${at ? ` in ${esc(at)}` : yr >= NOW ? ' today' : ''}${esc(named)}`;
 }
 
 function pick(e) {  // nearest wall place to a click, within 12 px
-  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W, yr = year;
+  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W * VIEW.k, yr = year;
   let best, bd = 144;
-  for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
-    const d = (X(a.lon) * s - (e.clientX - b.left)) ** 2 + (Y(a.lat) * s - (e.clientY - b.top)) ** 2;
+  for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
+    const d = ((X(a.lon) - VIEW.x) * s - (e.clientX - b.left)) ** 2 + ((Y(a.lat) - VIEW.y) * s - (e.clientY - b.top)) ** 2;
     if (d < bd) { bd = d; best = a; }
   }
   show(best);
@@ -89,7 +93,7 @@ const ERAS = [[1450, 1599, 'Renaissance collections'], [1600, 1749, 'Cabinets of
   [1850, 1913, 'The public institution'], [1914, 1945, 'World wars'], [1946, 1989, 'Independence and rebuilding'], [1990, 2009, 'The digital turn'], [2010, 9999, 'Open access']];
 const HALF = w => Math.max(8, Math.min(40, w * 0.028)); // years either side of the needle grow with the ruler's width
 const svg = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
-const famous = () => { const seen = new Set(); return WALL.filter(a => a.founded >= MIN && on.has(a.t) && !seen.has(a.name) && seen.add(a.name)); };
+const famous = () => { const seen = new Set(); return WALL.filter(a => a.founded >= MIN && on.has(a.t) && inA(a) && !seen.has(a.name) && seen.add(a.name)); };
 
 function ruler() {
   const box = $('ruler'), H = 66, RULE = 40;
@@ -213,6 +217,65 @@ function confetti() {
   document.body.append(c); setTimeout(() => c.remove(), 3800);
 }
 
+// ---- finder: search by name, then continent > country > state. The map zooms to what is left.
+function places() {  // every shown place as [country, state, name, lat, lon, wall row | null, type, world row | null]
+  const out = WALL.filter(a => on.has(a.t) && a.lat != null).map(a => [a.country, a.state, a.name, a.lat, a.lon, a, a.t, null]);
+  for (const t of TYPES) if (on.has(t)) for (const p of WORLD[t] || []) out.push([p[3], p[7], p[4], p[0], p[1], null, t, p]);
+  return out;
+}
+function opts(sel, all, counts, pick) {
+  const keys = Object.keys(counts).filter(Boolean).sort((a, b) => (b === 'India') - (a === 'India') || a.localeCompare(b));  // India first, the rest A to Z
+  sel.innerHTML = `<option value="">${all}</option>` + keys.map(k => `<option value="${esc(k)}"${k === pick ? ' selected' : ''}>${esc(k)} (${counts[k].toLocaleString()})</option>`).join('');
+}
+function drawFinder() {
+  const all = places(), tally = (rows, i) => rows.reduce((m, r) => (m[r[i]] = (m[r[i]] || 0) + 1, m), {});
+  const inCont = all.filter(r => !PLACE.cont || CONT[r[0]] === PLACE.cont), inCountry = inCont.filter(r => r[0] === PLACE.country);
+  opts($('f-cont'), 'All continents', tally(all.map(r => [CONT[r[0]]]), 0), PLACE.cont);
+  opts($('f-country'), 'All countries', tally(inCont, 0), PLACE.country);
+  opts($('f-state'), 'All states and regions', tally(inCountry, 1), PLACE.state);
+  $('f-state').hidden = !PLACE.country || $('f-state').options.length < 2;
+  $('f-clear').hidden = !(PLACE.q || PLACE.cont || PLACE.country);
+  const found = PLACE.q.length > 1 ? all.filter(r => inPlace(r[0], r[1], r[2])).sort((a, b) => !a[5] - !b[5]).slice(0, 12) : [];
+  $('found').hidden = !PLACE.q;
+  $('found').innerHTML = PLACE.q.length < 2 ? '' : found.map((r, i) => `<li style="--c:${T[r[6]].c}"><i></i><button type="button" data-i="${i}">${esc(r[2])}</button> <small>${esc([r[5]?.city || r[7]?.[6], r[1], r[0]].filter(Boolean).join(', '))} · ${one(r[6])}</small></li>`).join('')
+    || '<li class="none">No place by that name. Try fewer letters.</li>';
+  $('found').rows = found;
+}
+function fit() {  // zoom to the chosen continent, country or state; middle 96% of points, so a far-off island doesn't shrink the view
+  VIEW = { x: 0, y: 0, k: 1 };
+  if (!(PLACE.cont || PLACE.country)) return;
+  const pts = places().filter(r => inPlace(r[0], r[1], r[2]));
+  if (!pts.length) return;
+  const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))], xs = pts.map(r => X(r[4])).sort((a, b) => a - b), ys = pts.map(r => Y(r[3])).sort((a, b) => a - b);
+  const x0 = q(xs, .02), x1 = q(xs, .98), y0 = q(ys, .02), y1 = q(ys, .98), bw = Math.max(x1 - x0, 6) * 1.25, bh = Math.max(y1 - y0, 6) * 1.25;
+  const k = Math.max(1, Math.min(40, GEO.W / bw, GEO.H / bh)), w = GEO.W / k, h = GEO.H / k;
+  VIEW = { k, x: Math.max(0, Math.min(GEO.W - w, (x0 + x1 - w) / 2)), y: Math.max(0, Math.min(GEO.H - h, (y0 + y1 - h) / 2)) };
+}
+function setPlace(change) {
+  PLACE = { ...PLACE, ...change }; focus = null; show(null);
+  if (change.q === undefined) fit();
+  drawFinder(); drawMap(); ruler.draw?.(); drawRail();
+}
+let typing;
+$('f-q').addEventListener('input', e => { clearTimeout(typing); typing = setTimeout(() => setPlace({ q: e.target.value.trim().toLowerCase() }), 200); });
+$('f-cont').addEventListener('change', e => setPlace({ cont: e.target.value, country: '', state: '' }));
+$('f-country').addEventListener('change', e => setPlace({ country: e.target.value, state: '' }));
+$('f-state').addEventListener('change', e => setPlace({ state: e.target.value }));
+$('f-clear').addEventListener('click', () => { $('f-q').value = ''; setPlace({ q: '', cont: '', country: '', state: '' }); });
+$('found').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'), r = b && $('found').rows[b.dataset.i];
+  if (!r) return;
+  focus = { lat: r[3], lon: r[4] };
+  const k = Math.max(VIEW.k, 12), w = GEO.W / k, h = GEO.H / k;  // zoom in on the place
+  VIEW = { k, x: Math.max(0, Math.min(GEO.W - w, X(r[4]) - w / 2)), y: Math.max(0, Math.min(GEO.H - h, Y(r[3]) - h / 2)) };
+  if (year < NOW) setYear(NOW);
+  drawMap();
+  const card = $('card'); card.hidden = false;
+  card.innerHTML = r[5] ? cardHtml(r[5]) : `<span class="tag" style="--c:${T[r[6]].c}">${one(r[6])}</span><h3>${esc(r[2])}</h3><p class="meta">${esc([r[7][6], r[1], r[0]].filter(Boolean).join(', '))}${r[7][2] ? ` · founded ${r[7][2]}` : ''}</p>
+    <p class="acts">${/^Q\d+$/.test(r[7][5]) ? `<a class="more" href="https://www.wikidata.org/wiki/${r[7][5]}">Open on Wikidata ›</a> ` : ''}${stampBtn(r[7][5] || r[6] + '/' + r[2], r[6], r[2], r[7][6] || r[0])}</p>`;
+  $('cv').scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+
 // ---- news: each wall collects its own (tools/news.py, daily Action); here they are merged, newest first
 function drawNews() {
   const seen = new Set(), list = NEWS.filter(n => on.has(n.w) && !seen.has(n.t.toLowerCase()) && seen.add(n.t.toLowerCase())).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 24);
@@ -271,7 +334,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawNews(); drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
+function drawAll() { drawFinder(); drawNews(); drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -292,6 +355,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
 
 (async () => {
   FOUNDED = await json('data/founded.json').catch(() => ({}));
+  CONT = await json('data/continents.json').catch(() => ({}));
   const walls = await Promise.all(TYPES.map(t => json(site(t) + `data/${t}.json`).catch(() => null)));
   walls.forEach((d, i) => {
     const t = TYPES[i];
@@ -307,10 +371,10 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     const files = await Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)));
     const rows = [];
     for (const d of files) if (d) {
-      const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country'), ct = f.indexOf('city');
+      const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country'), ct = f.indexOf('city'), st = f.indexOf('state');
       // row: [lat, lon, founding year, country, name, wikidata id, city]
-      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '']);
-      if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'), st = f.indexOf('state'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: r[c], type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
+      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '', r[st] || '']);
+      if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: r[c], type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
     }
     WORLD[t] = rows;
     drawAll();

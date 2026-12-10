@@ -38,6 +38,14 @@
       <h2>One map, four walls</h2>
       <div class="legend" id="legend" role="group" aria-label="Show or hide a kind of place"></div>
     </div>
+    <div class="finder" role="search">
+      <input id="f-q" type="search" placeholder="Search by name" aria-label="Search places by name" autocomplete="off">
+      <select id="f-cont" aria-label="Continent"></select>
+      <select id="f-country" aria-label="Country"></select>
+      <select id="f-state" aria-label="State or region" hidden></select>
+      <button type="button" class="chip" id="f-clear" hidden>Clear</button>
+    </div>
+    <ul class="found" id="found" aria-live="polite" hidden></ul>
     <p class="maphead" id="maphead" aria-live="polite"></p>
     <div class="mapwrap">
       <canvas id="cv" role="img" aria-label="World map of galleries, libraries, archives and museums"></canvas>
