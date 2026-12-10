@@ -253,7 +253,7 @@ function fit() {  // zoom to the chosen continent, country or state; middle 96% 
 }
 function setPlace(change) {
   PLACE = { ...PLACE, ...change }; focus = null; show(null);
-  if (change.q === undefined) fit();
+  fit();  // every change re-frames the map, so Clear and "All" zoom back out to the world
   drawFinder(); drawMap(); ruler.draw?.(); drawRail();
 }
 let typing;
