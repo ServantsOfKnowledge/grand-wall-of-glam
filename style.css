@@ -189,3 +189,19 @@ select.chip { appearance: auto; }
 .card .ph { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; margin-bottom: .7rem; }
 .xp .card { margin-top: 0; }
 @media (max-width: 640px) { .xp { padding: .9rem; } .xl { columns: 1; } }
+
+/* About: text on the left, Servants of Knowledge panel on the right (below it on phones). */
+.aboutgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; align-items: start; }
+.sokpanel { position: sticky; top: 80px; padding: 1.3rem 1.4rem; border-radius: 14px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--ink); }
+.sokpanel h3 { margin: 0; }
+.sokpanel .tag2 { margin: .2rem 0 1rem; color: var(--soft); }
+.sokpanel h4 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
+.sokpanel ul { margin: 0; padding-left: 1.1rem; }
+.sokpanel li { margin: .25rem 0; font-size: .92rem; }
+.sokpanel p { font-size: .92rem; }
+.nums { margin: 0; display: grid; gap: .7rem; }
+.nums div { display: grid; gap: .05rem; }
+.nums dt { font: 600 1.7rem/1 Fraunces, Georgia, serif; }
+.nums dd { margin: 0; font-size: .88rem; color: var(--soft); }
+.sokpanel .give { display: flex; justify-content: center; text-align: center; align-items: center; min-height: 44px; margin-top: .6rem; padding: .4rem 14px; font-size: .95rem; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; text-decoration: none; }
+@media (max-width: 900px) { .aboutgrid { grid-template-columns: minmax(0, 1fr); } .sokpanel { position: static; } }
