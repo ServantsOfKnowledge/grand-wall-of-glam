@@ -316,3 +316,8 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
   const target = document.getElementById(a.getAttribute('href').slice(1));
   if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
 }));
+// Links that leave the portal (the four walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (a && !a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }
+}, true);
