@@ -67,6 +67,10 @@ function show(best) {
 }
 // ---- Wikimedia Commons pictures. Straight to the thumbnail (no Special:FilePath redirect), at a width on Wikimedia's
 // standard list (others get rate-limited); if that fails, the img falls back once to Special:FilePath (data-fb).
+// A world row that is a hand-picked place under another name id: same name (letters only) within 30 km.
+const nm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const sameAs = places => { const at = {}; for (const a of places) if (a.lat != null) (at[nm(a.name)] ||= []).push(a);
+  return (name, lat, lon) => (at[nm(name)] || []).some(a => Math.abs(a.lat - lat) < .3 && Math.abs(a.lon - lon) < .4); };
 const md5 = s => {
   const k = [], r = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], b = new TextEncoder().encode(s), n = ((b.length + 8 >> 6) + 1) * 16, w = new Uint32Array(n);
   for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0;
@@ -397,18 +401,24 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
   if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
   drawAll();
   const onWall = new Set(WALL.map(a => a.wikidata).filter(Boolean));
-  await Promise.all(TYPES.map(async t => {
-    const files = await Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)));
-    const rows = [];
+  const dup = sameAs(WALL), seenQ = new Set();  // one dot per place, even when Wikidata files it under two kinds
+  // fetched together, sorted in TYPES order, so a place filed under two kinds always lands on the same one
+  const all = await Promise.all(TYPES.map(t => Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)))));
+  TYPES.forEach((t, i) => {
+    const files = all[i], rows = [];
     for (const d of files) if (d) {
       const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country'), ct = f.indexOf('city'), st = f.indexOf('state');
       // row: [lat, lon, founding year, country, name, wikidata id, city]
-      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '', r[st] || '']);
+      for (const r of d[t] || []) {
+        if (onWall.has(r[q]) || seenQ.has(r[q]) || dup(r[n], r[la], r[lo])) continue;
+        if (r[q]) seenQ.add(r[q]);
+        rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '', r[st] || '']);
+      }
       if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: r[c], type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
     }
     WORLD[t] = rows;
-    drawAll();
-  }));
+  });
+  drawAll();
 })();
 
 if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
