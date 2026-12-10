@@ -112,3 +112,14 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .rail em { font-style: normal; font-size: .8rem; color: var(--soft); margin-top: auto; }
 .rail p { color: var(--soft); margin: 8px 4px; }
 @media (max-width: 600px) { .rail button { width: 160px; } }
+
+/* Colour strip down the left edge: the four walls, G L A M, top to bottom. */
+body { padding-left: 8px; }
+body::before { content: ""; position: fixed; z-index: 10; left: 0; top: 0; bottom: 0; width: 8px; background: linear-gradient(#c8861a 0 25%, #4f5bd5 0 50%, #0f8a94 0 75%, #9b4fd1 0); }
+
+.guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.guide { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; }
+.guide img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); transition: transform .15s; }
+.guide:hover img { transform: translateY(-3px); }
+.guide b { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.15rem; margin-top: .3rem; }
+.guide span { color: var(--soft); font-size: .9rem; }
