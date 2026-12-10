@@ -65,9 +65,38 @@ function show(best) {
   card.hidden = !best;
   if (best) card.innerHTML = cardHtml(best);
 }
-const photo = name => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name.replace(/ /g, '_'))}?width=320`;
+// ---- Wikimedia Commons pictures. Straight to the thumbnail (no Special:FilePath redirect), at a width on Wikimedia's
+// standard list (others get rate-limited); if that fails, the img falls back once to Special:FilePath (data-fb).
+const md5 = s => {
+  const k = [], r = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], b = new TextEncoder().encode(s), n = ((b.length + 8 >> 6) + 1) * 16, w = new Uint32Array(n);
+  for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0;
+  b.forEach((x, i) => w[i >> 2] |= x << (i % 4 * 8)); w[b.length >> 2] |= 0x80 << (b.length % 4 * 8); w[n - 2] = b.length * 8;
+  let h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for (let o = 0; o < n; o += 16) {
+    let [a, c, d, e] = h;
+    for (let i = 0; i < 64; i++) {
+      const q = i >> 4, f = q === 0 ? (c & d) | (~c & e) : q === 1 ? (e & c) | (~e & d) : q === 2 ? c ^ d ^ e : d ^ (c | ~e), g = [i, 5 * i + 1, 3 * i + 5, 7 * i][q] % 16;
+      const t = (a + f + k[i] + w[o + g]) | 0, s2 = r[q * 4 + i % 4];
+      a = e; e = d; d = c; c = (c + ((t << s2) | (t >>> (32 - s2)))) | 0;
+    }
+    h = [h[0] + a | 0, h[1] + c | 0, h[2] + d | 0, h[3] + e | 0];
+  }
+  return h.map(v => [0, 8, 16, 24].map(sh => ((v >>> sh) & 255).toString(16).padStart(2, '0')).join('')).join('');
+};
+const commonsPage = f => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, '_'))}`;
+function thumb(f, w) {  // w: 120, 250, 330, 500 or 960
+  const n = f.replace(/ /g, '_'), h = md5(n), e = encodeURIComponent(n), x = n.split('.').pop().toLowerCase();
+  const name = x === 'svg' ? `${w}px-${e}.png` : /^tiff?$/.test(x) ? `lossy-page1-${w}px-${e}.jpg` : /^(pdf|djvu)$/.test(x) ? `page1-${w}px-${e}.jpg` : `${w}px-${e}`;
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${e}/${name}`;
+}
+const imgSrc = (f, w) => `src="${thumb(f, w)}" data-fb="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}"`;
+addEventListener('error', e => { const i = e.target; if (i.dataset?.fb) { i.src = i.dataset.fb; delete i.dataset.fb; e.stopImmediatePropagation(); } }, true);
+// A wall place's photo: the wall's own copy (tools/photo_copies.py there) when it has one, else Commons.
+const PHOTOS = {};
+const pic = (a, w) => { const p = PHOTOS[a.t]?.[a.photo]; return p ? `src="${site(a.t) + esc(p.src)}"` : imgSrc(a.photo, w); };
+const credit = a => { const p = PHOTOS[a.t]?.[a.photo]; return `Photo: ${esc(p ? [p.author, p.licence].filter(Boolean).join(', ') || 'Wikimedia Commons' : 'Wikimedia Commons')}`; };
 function cardHtml(a, big) {
-  return `${big && a.photo ? `<img class="ph" src="${photo(a.photo).replace('320', '640')}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="tag" style="--c:${T[a.t].c}">${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
+  return `${big && a.photo ? `<figure class="ph"><img ${pic(a, 500)} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><figcaption><a href="${commonsPage(a.photo)}">${credit(a)}</a></figcaption></figure>` : ''}<span class="tag" style="--c:${T[a.t].c}">${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
     <h3><a href="${link(a)}">${esc(a.name)}</a></h3><p class="meta">${esc([a.city, a.country].filter(Boolean).join(', '))}${a.founded ? ` · founded ${a.founded}` : ''}</p>
     <p>${esc(a.about)}</p>${a.treasure ? `<p><b>Treasure:</b> ${esc(a.treasure)}</p>` : ''}<p class="acts"><a class="more" href="${link(a)}">Open on the Wall of ${T[a.t].name} ›</a> ${stampBtn(a.t + '/' + a.id, a.t, a.name, a.city || a.country)}</p>`;
 }
@@ -171,7 +200,7 @@ function ruler() {
 function drawRail() {
   const half = HALF($('ruler').clientWidth || 900), list = famous().filter(a => Math.abs(a.founded - Math.min(year, NOW - half)) <= half).sort((a, b) => a.founded - b.founded);
   $('rail').innerHTML = list.map(a => `<button type="button" role="listitem" data-id="${esc(a.t + '/' + a.id)}" style="--c:${T[a.t].c}" aria-pressed="${a.founded === year}">
-    ${a.photo ? `<img src="${photo(a.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    ${a.photo ? `<img ${pic(a, 330)} alt="" title="${credit(a)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
     <span class="when">${a.founded} · ${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span><strong>${esc(a.name)}</strong><em>${esc([a.city, a.country].filter(Boolean).join(', '))}</em></button>`).join('')
     || '<p>No place on the walls was founded within these years. Drag the ruler.</p>';
   const hit = $('rail').querySelector('[aria-pressed="true"]'), rail = $('rail');
@@ -363,6 +392,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     d[t].forEach(a => WALL.push({ ...a, t, events: a.events || [], founded: a.founded ?? FOUNDED[t]?.[a.wikidata] }));
     (d.days || []).forEach(e => DAYS.push({ ...e, g: t }));  // g: which wall; t is the event's title
   });
+  await Promise.all(TYPES.map(t => json(site(t) + 'data/photos.json').then(d => { PHOTOS[t] = d; }).catch(() => {})));
   await Promise.all(TYPES.map(t => json(site(t) + 'data/news.json').then(d => d.items.forEach(it => NEWS.push({ ...it, w: t }))).catch(() => {})));
   if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
   drawAll();
