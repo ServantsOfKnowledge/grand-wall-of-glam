@@ -307,3 +307,12 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
 })();
 
 if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Always open at the top. The menu scrolls to its section without writing #section into the address, so a reload
+// or a reopened tab doesn't jump down the page, and the browser doesn't restore an old scroll position.
+history.scrollRestoration = 'manual';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+scrollTo(0, 0);
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  const target = document.getElementById(a.getAttribute('href').slice(1));
+  if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+}));
