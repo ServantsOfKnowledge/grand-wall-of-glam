@@ -1,0 +1,19 @@
+name: founded
+on:
+  schedule: [{ cron: '41 6 * * 2' }]   # UTC, weekly: the day after the four walls refresh (Mondays)
+  push:
+    branches: [main]
+    paths: ['tools/founded.py', '.github/workflows/founded.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/founded.py data/founded.json
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/founded.json
+          git diff --cached --quiet || (git commit -m 'Refresh founding years from Wikidata' && git pull --rebase && git push)

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grand Wall of GLAM</title>
+<meta name="description" content="The world's galleries, libraries, archives and museums on one map and one timeline of founding years, with the days and events where you can meet them.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Grand Wall of GLAM"><meta property="og:title" content="Grand Wall of GLAM: galleries, libraries, archives and museums of the world">
+<meta property="og:description" content="The world's galleries, libraries, archives and museums on one map and one timeline of founding years, with the days and events where you can meet them.">
+<meta property="og:url" content="https://servantsofknowledge.github.io/grand-wall-of-glam/"><link rel="canonical" href="https://servantsofknowledge.github.io/grand-wall-of-glam/">
+<meta name="theme-color" content="#1c1917">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="26" height="26"><span>Grand Wall of <b>GLAM</b></span></a>
+  <nav aria-label="Sections"><a href="#map">Map</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#about">About</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1>The world’s galleries, libraries, archives and museums, on one grand wall</h1>
+    <p class="sub">Every place from the four walls on one map, when each was founded, and the days and events where you can meet them. Fed straight from the four walls, so it stays up to date by itself.</p>
+    <p class="total" id="total" role="status">Opening the walls…</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="map" class="band">
+    <div class="head">
+      <h2>One map, four walls</h2>
+      <div class="legend" id="legend" role="group" aria-label="Show or hide a kind of place"></div>
+    </div>
+    <div class="mapwrap">
+      <canvas id="cv" role="img" aria-label="World map of galleries, libraries, archives and museums"></canvas>
+      <p class="maphead" id="maphead" aria-live="polite"></p>
+    </div>
+    <div class="time">
+      <button type="button" id="play" aria-label="Play the years">▶ Play</button>
+      <label for="yr" class="visually-hidden">Show places founded by year</label>
+      <input type="range" id="yr" min="1500" step="1">
+      <output id="yrout" for="yr"></output>
+    </div>
+    <p class="note" id="mapnote"></p>
+    <div class="card" id="card" hidden></div>
+  </section>
+
+  <section id="timeline" class="band">
+    <div class="head"><h2>When they were founded</h2><p class="sub" id="tlnote"></p></div>
+    <div class="hist" id="hist"></div>
+    <h3>The wall’s places, oldest first</h3>
+    <div class="riverbox"><div class="river" id="river"></div></div>
+  </section>
+
+  <section id="events" class="band">
+    <div class="head"><h2>Days and events, month by month</h2></div>
+    <div class="months" id="months" role="group" aria-label="Month"></div>
+    <ul class="evs" id="evs"></ul>
+  </section>
+
+  <section id="about" class="band about">
+    <h2>About</h2>
+    <p>The Grand Wall of GLAM brings together four sister guides: <span id="walls"></span>. It keeps no copy of their places. It reads each wall’s own data when you open it, so whatever the walls add shows up here too.</p>
+    <p>Founding years come from Wikidata (“inception”, CC0), refreshed every week by a GitHub Action, and from the hand-checked entries on each wall. Places on the world map come from Wikidata and from IIMA Archives’ <a href="https://archives.iima.ac.in/archives_on_india.html">Archives on India</a>. Country outlines: Natural Earth. Code: MIT.</p>
+    <h2>Who makes this</h2>
+    <p>The Grand Wall of GLAM is made by <a href="https://servantsofknowledge.in/">Servants of Knowledge</a>, a volunteer group in Bengaluru that digitises books, manuscripts, records and recordings and puts them online for free. If it is useful to you, please <a href="https://servantsofknowledge.in/">support Servants of Knowledge</a> so that we can keep scanning, and keep these walls free.</p>
+  </section>
+</main>
+<footer class="sok"><span>A free, volunteer project of <a href="https://servantsofknowledge.in/">Servants of Knowledge</a>, who digitise books, records and recordings so that anyone can read them.</span> <a class="give" href="https://servantsofknowledge.in/">♥ Support Servants of Knowledge</a></footer>
+<script src="geo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
