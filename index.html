@@ -18,7 +18,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="26" height="26"><span>Grand Wall of <b>GLAM</b></span></a>
-  <nav aria-label="Sections"><a href="#map">Map</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#walls-band">Walls</a><a href="#about">About</a></nav>
+  <nav aria-label="Sections"><a href="#map">Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#walls-band">Walls</a><a href="#about">About</a></nav>
 </header>
 
 <main id="top">
@@ -45,6 +45,12 @@
     <div class="rail" id="rail" role="list" aria-label="Places founded around this year"></div>
     <p class="note" id="mapnote"></p>
     <div class="card" id="card" hidden></div>
+  </section>
+
+  <section id="explore" class="band">
+    <div class="head"><h2>Explore</h2><p class="sub">Nine ways into the walls. Pick one.</p></div>
+    <div class="xtabs" id="xtabs" role="group" aria-label="Ways to explore"></div>
+    <div class="xp" id="xp" aria-live="polite"></div>
   </section>
 
   <section id="timeline" class="band">
@@ -85,5 +91,6 @@
 <footer class="sok"><span>A free project of <a href="https://servantsofknowledge.in/">Servants of Knowledge</a>: <i>Scanning is the new spinning.</i> Building India’s public library from the ground up.</span> <a class="give" href="https://servantsofknowledge.in/">♥ Support Servants of Knowledge</a></footer>
 <script src="geo.js"></script>
 <script src="app.js"></script>
+<script src="explore.js"></script>
 </body>
 </html>

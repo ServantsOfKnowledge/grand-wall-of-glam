@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 
-let near = null, WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
+let focus = null, near = null, HIDDEN = [], WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
 const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country], wall places left out
 
 // ---- map: equirectangular, same projection as geo.js
@@ -38,6 +38,7 @@ function drawMap() {
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
     g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
   }
+  if (focus) { g.strokeStyle = css.getPropertyValue('--ink'); g.lineWidth = 2 / s; g.beginPath(); g.arc(X(focus.lon), Y(focus.lat), 9 / s, 0, 7); g.stroke(); }
   if (near) {  // you are here, and the circle being searched (1° of latitude ≈ 111 km; map units per degree are equal on both axes)
     g.strokeStyle = '#b3261e'; g.lineWidth = 1.5 / s; g.beginPath(); g.arc(X(near.lon), Y(near.lat), Math.max(4 / s, near.r / 111 * GEO.W / 360), 0, 7); g.stroke();
     g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X(near.lon), Y(near.lat), 4 / s, 0, 7); g.fill();
@@ -58,9 +59,13 @@ function pick(e) {  // nearest wall place to a click, within 12 px
 function show(best) {
   const card = $('card');
   card.hidden = !best;
-  if (best) card.innerHTML = `<span class="tag" style="--c:${T[best.t].c}">${T[best.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
-    <h3><a href="${link(best)}">${esc(best.name)}</a></h3><p class="meta">${esc([best.city, best.country].filter(Boolean).join(', '))}${best.founded ? ` · founded ${best.founded}` : ''}</p>
-    <p>${esc(best.about)}</p><a class="more" href="${link(best)}">Open on the Wall of ${T[best.t].name} ›</a>`;
+  if (best) card.innerHTML = cardHtml(best);
+}
+const photo = name => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name.replace(/ /g, '_'))}?width=320`;
+function cardHtml(a, big) {
+  return `${big && a.photo ? `<img class="ph" src="${photo(a.photo).replace('320', '640')}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="tag" style="--c:${T[a.t].c}">${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
+    <h3><a href="${link(a)}">${esc(a.name)}</a></h3><p class="meta">${esc([a.city, a.country].filter(Boolean).join(', '))}${a.founded ? ` · founded ${a.founded}` : ''}</p>
+    <p>${esc(a.about)}</p>${a.treasure ? `<p><b>Treasure:</b> ${esc(a.treasure)}</p>` : ''}<p class="acts"><a class="more" href="${link(a)}">Open on the Wall of ${T[a.t].name} ›</a> ${stampBtn(a.t + '/' + a.id, a.t, a.name, a.city || a.country)}</p>`;
 }
 
 let timer;
@@ -157,7 +162,6 @@ function ruler() {
 }
 
 // Story cards under the map: the wall's places founded around the needle's year, nearest first in time order.
-const photo = name => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name.replace(/ /g, '_'))}?width=320`;
 function drawRail() {
   const half = HALF($('ruler').clientWidth || 900), list = famous().filter(a => Math.abs(a.founded - Math.min(year, NOW - half)) <= half).sort((a, b) => a.founded - b.founded);
   $('rail').innerHTML = list.map(a => `<button type="button" role="listitem" data-id="${esc(a.t + '/' + a.id)}" style="--c:${T[a.t].c}" aria-pressed="${a.founded === year}">
@@ -176,7 +180,7 @@ $('rail').addEventListener('click', e => {
 const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
 const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
-function nearMe() {
+function nearMe(then) {
   const b = $('near-me');
   if (!navigator.geolocation) return void ($('nearby').textContent = 'This browser cannot share your location.');
   b.disabled = true; $('nearby').textContent = 'Finding you…';
@@ -184,7 +188,7 @@ function nearMe() {
     b.disabled = false; $('f-radius').hidden = false;
     near = { lat: p.coords.latitude, lon: p.coords.longitude, r: +$('f-radius').value };
     if (year < NOW) setYear(NOW); else drawMap();
-    drawNear(true);
+    drawNear(true); if (typeof then === 'function') then();
   }, () => { b.disabled = false; $('nearby').textContent = 'Location was not shared, so places near you cannot be found.'; }, { timeout: 15000, maximumAge: 600000 });
 }
 function drawNear(fresh) {
@@ -195,9 +199,9 @@ function drawNear(fresh) {
   for (const [, a] of wall) count[a.t] = (count[a.t] || 0) + 1;
   for (const [, t] of world) count[t] = (count[t] || 0) + 1;
   const all = wall.length + world.length, parts = TYPES.filter(t => count[t]).map(t => `<span style="--c:${T[t].c}"><i></i>${count[t].toLocaleString()} ${count[t] === 1 ? one(t) : T[t].name.toLowerCase()}</span>`);
-  const row = (dk, t, name, href) => `<li style="--c:${T[t].c}"><i></i>${href ? `<a href="${href}">${esc(name)}</a>` : esc(name)} <small>${one(t)} · ${kmTag(dk)}</small></li>`;
+  const row = (dk, t, name, href, key, city) => `<li style="--c:${T[t].c}"><i></i><span>${href ? `<a href="${href}">${esc(name)}</a>` : esc(name)} <small>${one(t)} · ${kmTag(dk)}</small></span>${stampBtn(key, t, name, city)}</li>`;
   $('nearby').innerHTML = `<p><b>${all ? `${all.toLocaleString()} ${all === 1 ? 'place' : 'places'} within ${near.r} km of you` : `Nothing within ${near.r} km yet. Try a wider circle.`}</b> ${parts.join(' ')}</p>` +
-    (all ? `<ol>${wall.slice(0, 6).map(([dk, a]) => row(dk, a.t, a.name, link(a))).join('')}${world.slice(0, wall.length ? 6 : 10).map(([dk, t, p]) => row(dk, t, p[4], /^Q\d+$/.test(p[5]) ? `https://www.wikidata.org/wiki/${p[5]}` : '')).join('')}</ol>` : '');
+    (all ? `<ol>${wall.slice(0, 6).map(([dk, a]) => row(dk, a.t, a.name, link(a), a.t + '/' + a.id, a.city || a.country)).join('')}${world.slice(0, wall.length ? 6 : 10).map(([dk, t, p]) => row(dk, t, p[4], /^Q\d+$/.test(p[5]) ? `https://www.wikidata.org/wiki/${p[5]}` : '', p[5] || t + '/' + p[4], p[6] || p[3])).join('')}</ol>` : '');
   if (fresh && all) confetti();
 }
 function confetti() {
@@ -257,7 +261,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); }
+function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -269,7 +273,7 @@ document.addEventListener('click', e => {
 });
 $('play').addEventListener('click', play);
 $('today').addEventListener('click', () => setYear(NOW));
-$('near-me').addEventListener('click', nearMe);
+$('near-me').addEventListener('click', () => nearMe());
 $('f-radius').addEventListener('change', () => { if (near) { near.r = +$('f-radius').value; drawNear(); drawMap(); } });
 ruler();
 $('cv').addEventListener('click', pick);
@@ -292,8 +296,10 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     const files = await Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)));
     const rows = [];
     for (const d of files) if (d) {
-      const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country');
-      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q]]);
+      const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country'), ct = f.indexOf('city');
+      // row: [lat, lon, founding year, country, name, wikidata id, city]
+      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '']);
+      if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'), st = f.indexOf('state'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: r[c], type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
     }
     WORLD[t] = rows;
     drawAll();

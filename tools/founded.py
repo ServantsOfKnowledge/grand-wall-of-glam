@@ -4,7 +4,8 @@
 
 Reads each sister wall's own data from GitHub, so this portal never re-harvests the places themselves;
 it only adds the one fact the sister walls don't keep. Runs weekly in .github/workflows/founded.yml.
-Output: {"retrieved": date, "archives": {"Q123": 1891, ...}, "galleries": {...}, "museums": {...}, "libraries": {...}}
+Output: {"retrieved": date, "archives": {"Q123": 1891, ...}, ..., "md": {"archives": {"Q123": "03-11"}, ...}}
+"md" holds the month and day of founding, only where Wikidata records the date to the day (for "On this day").
 """
 import json, re, sys, time, urllib.parse, urllib.request
 from datetime import date
@@ -44,19 +45,25 @@ def qids(wall):
 
 
 def main(out):
-    result = {'retrieved': date.today().isoformat()}
+    result, md = {'retrieved': date.today().isoformat()}, {}
     for wall in WALLS:
-        ids, years = qids(wall), {}
+        ids, years, days = qids(wall), {}, {}
         for i in range(0, len(ids), 400):
             values = ' '.join('wd:' + q for q in ids[i:i + 400])
-            for b in sparql(f'SELECT ?i ?d WHERE {{ VALUES ?i {{ {values} }} ?i wdt:P571 ?d }}'):
+            for b in sparql(f'SELECT ?i ?d ?p WHERE {{ VALUES ?i {{ {values} }} ?i p:P571/psv:P571 [ wikibase:timeValue ?d ; wikibase:timePrecision ?p ] }}'):
                 q, y = b['i']['value'].rsplit('/', 1)[1], year(b['d']['value'])
-                if y is not None and -4000 < y <= date.today().year:
-                    years[q] = min(y, years.get(q, y))  # several inception dates: keep the earliest
+                if y is None or not -4000 < y <= date.today().year or y > years.get(q, y):
+                    continue  # several inception dates: keep the earliest
+                if y < years.get(q, y + 1):
+                    days.pop(q, None)
+                years[q] = y
+                if int(b['p']['value']) >= 11:  # precision 11 = day
+                    days[q] = b['d']['value'].lstrip('-').split('T')[0][-5:]
             time.sleep(0.2)
-        print(wall, len(ids), 'places,', len(years), 'with a founding year')
+        print(wall, len(ids), 'places,', len(years), 'with a founding year,', len(days), 'with the day')
         assert len(ids) < 1000 or len(years) > 100, f'only {len(years)} years for {wall}: refusing to overwrite'
-        result[wall] = years
+        result[wall], md[wall] = years, days
+    result['md'] = md
     json.dump(result, open(out, 'w'), separators=(',', ':'), sort_keys=True)
 
 

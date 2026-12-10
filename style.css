@@ -40,8 +40,8 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .legend, .months { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chip { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .9rem; }
 .chip i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--c); }
-.chip[aria-pressed="false"] { opacity: .45; }
-.chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+.legend .chip[aria-pressed="false"] { opacity: .45; }
+.legend .chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
 .months .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 .mapwrap { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
@@ -154,3 +154,35 @@ select.chip { appearance: auto; }
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 99; }
 .confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; animation: fall 2.8s cubic-bezier(.2,.6,.4,1) forwards; }
 @keyframes fall { to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: .7; } }
+
+/* Explore */
+.xtabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+.xtabs .chip, .xp .chip { min-height: 40px; }
+.xtabs .chip[aria-pressed="true"], .stops .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); opacity: 1; }
+.xp { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); min-height: 160px; }
+.xp > p:first-child { margin-top: 0; }
+.xp h3 { margin-top: 1.2rem; }
+.xp .big { font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; }
+.xp .big > span { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--soft); }
+.xp .big b { font-family: Fraunces, Georgia, serif; font-size: 1.5em; font-weight: 600; }
+.xp .big a { font-family: Fraunces, Georgia, serif; }
+.xp i { flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
+.xp input, .xp select { font: inherit; min-height: 40px; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.xp input[type=number] { width: 7em; }
+.xp select { max-width: 100%; }
+.xl { list-style: none; margin: .5rem 0; padding: 0; columns: 2 300px; column-gap: 2rem; }
+.xl li, .nearby li { display: flex; align-items: baseline; gap: .5rem; padding: .3rem 0; break-inside: avoid; }
+.xl small { color: var(--soft); }
+.walk { max-height: 50vh; overflow-y: auto; columns: auto; position: relative; }
+.walk li[aria-current] { background: var(--land); border-radius: 6px; padding-inline: .4rem; font-weight: 600; }
+.stops { display: flex; flex-wrap: wrap; gap: .4rem; }
+.gaps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .2rem 1rem; }
+.gaps b { display: inline-block; min-width: 2.5em; font-variant-numeric: tabular-nums; color: var(--soft); }
+.pp { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.pp .st { display: inline-flex; padding: .15rem .6rem; border-radius: 99px; border: 1.5px solid var(--c); font-size: .85rem; }
+.stamp { flex: none; margin-left: auto; min-height: 32px; padding: 0 .7rem; border: 1px solid var(--line); border-radius: 99px; background: var(--paper); font-size: .8rem; white-space: nowrap; }
+.stamp[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.card .ph { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; margin-bottom: .7rem; }
+.xp .card { margin-top: 0; }
+@media (max-width: 640px) { .xp { padding: .9rem; } .xl { columns: 1; } }
