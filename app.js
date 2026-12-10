@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 
-let focus = null, near = null, HIDDEN = [], WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
+let NEWS = [], focus = null, near = null, HIDDEN = [], WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
 const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country], wall places left out
 
 // ---- map: equirectangular, same projection as geo.js
@@ -146,11 +146,13 @@ function ruler() {
     s.replaceChildren(...kids);
   }
   s.addEventListener('pointerdown', e => { drag = { x: e.clientX, year, moved: false }; s.setPointerCapture(e.pointerId); box.classList.add('dragging'); });
-  s.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true; if (drag.moved) setYear(drag.year - dx / ppy()); });
+  // only a held button or finger moves the years, never a bare hover
+  s.addEventListener('pointermove', e => { if (drag && !e.buttons) { drag = null; box.classList.remove('dragging'); } if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true; if (drag.moved) setYear(drag.year - dx / ppy()); });
   s.addEventListener('pointerup', e => {
     const d = drag; drag = null; box.classList.remove('dragging');
     if (d && !d.moved) { const r = s.getBoundingClientRect(); setYear(Math.floor(c + 0.5 + (e.clientX - r.left - width / 2) / ppy())); } // a tap moves the needle to the tapped year
   });
+  s.addEventListener('lostpointercapture', () => { drag = null; box.classList.remove('dragging'); });
   s.addEventListener('pointercancel', () => { drag = null; box.classList.remove('dragging'); });
   s.addEventListener('keydown', e => {
     const keys = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 };
@@ -211,6 +213,14 @@ function confetti() {
   document.body.append(c); setTimeout(() => c.remove(), 3800);
 }
 
+// ---- news: each wall collects its own (tools/news.py, daily Action); here they are merged, newest first
+function drawNews() {
+  const seen = new Set(), list = NEWS.filter(n => on.has(n.w) && !seen.has(n.t.toLowerCase()) && seen.add(n.t.toLowerCase())).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 24);
+  const day = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  $('newslist').innerHTML = list.map(n => `<li style="--c:${T[n.w].c}"><i></i><span><a href="${esc(n.u)}">${esc(n.t)}</a><small>${esc(n.src)}${n.src ? ' · ' : ''}${day(n.d)} · ${one(n.w)} news</small></span></li>`).join('')
+    || '<li class="none">The first news arrives with tomorrow morning’s collection.</li>';
+}
+
 // ---- tiles, legend, totals
 function drawTop() {
   const count = t => WALL.filter(a => a.t === t).length + (WORLD[t] || []).length;
@@ -261,7 +271,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
+function drawAll() { drawNews(); drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -289,6 +299,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     d[t].forEach(a => WALL.push({ ...a, t, events: a.events || [], founded: a.founded ?? FOUNDED[t]?.[a.wikidata] }));
     (d.days || []).forEach(e => DAYS.push({ ...e, g: t }));  // g: which wall; t is the event's title
   });
+  await Promise.all(TYPES.map(t => json(site(t) + 'data/news.json').then(d => d.items.forEach(it => NEWS.push({ ...it, w: t }))).catch(() => {})));
   if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
   drawAll();
   const onWall = new Set(WALL.map(a => a.wikidata).filter(Boolean));

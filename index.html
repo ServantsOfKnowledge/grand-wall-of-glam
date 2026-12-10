@@ -22,7 +22,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="26" height="26"><span>Grand Wall of <b>GLAM</b></span></a>
-  <nav aria-label="Sections"><a href="#map">Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#about">About</a></nav>
+  <nav aria-label="Sections"><a href="#map">Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#news">News</a><a href="#about">About</a></nav>
 </header>
 
 <main id="top">
@@ -38,13 +38,13 @@
       <h2>One map, four walls</h2>
       <div class="legend" id="legend" role="group" aria-label="Show or hide a kind of place"></div>
     </div>
-    <div id="ruler" class="time-ruler"></div>
-    <div class="toolbar"><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button><button type="button" class="chip" id="near-me">📍 Near me</button>
-      <select id="f-radius" class="chip" aria-label="Distance from you" hidden><option value="5">within 5 km</option><option value="10">within 10 km</option><option value="25" selected>within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="250">within 250 km</option></select></div>
     <p class="maphead" id="maphead" aria-live="polite"></p>
     <div class="mapwrap">
       <canvas id="cv" role="img" aria-label="World map of galleries, libraries, archives and museums"></canvas>
     </div>
+    <div id="ruler" class="time-ruler"></div>
+    <div class="toolbar"><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button><button type="button" class="chip" id="near-me">📍 Near me</button>
+      <select id="f-radius" class="chip" aria-label="Distance from you" hidden><option value="5">within 5 km</option><option value="10">within 10 km</option><option value="25" selected>within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="250">within 250 km</option></select></div>
     <div class="nearby" id="nearby" aria-live="polite"></div>
     <div class="rail" id="rail" role="list" aria-label="Places founded around this year"></div>
     <p class="note" id="mapnote"></p>
@@ -70,6 +70,11 @@
     <ul class="evs" id="evs"></ul>
   </section>
 
+  <section id="news" class="band">
+    <div class="head"><h2>News from the four walls</h2><p class="sub" id="newsnote">Collected every day from public news feeds by each wall.</p></div>
+    <ul class="news" id="newslist"></ul>
+  </section>
+
   <section id="about" class="band about">
     <div class="aboutgrid">
     <div>
@@ -88,7 +93,8 @@
       <h3>Servants of Knowledge</h3>
       <p class="tag2"><i>Scanning is the new spinning.</i></p>
       <dl class="nums">
-        <div><dt>15</dt><dd>book scanners, built in-house from open designs</dd></div>
+        <div><dt>20+</dt><dd>Indian languages</dd></div>
+        <div><dt>1.75+ lakh</dt><dd>books, manuscripts and more</dd></div>
         <div><dt>10–15 lakh</dt><dd>pages digitised every month</dd></div>
         <div><dt>2015</dt><dd>when the work began; scanning since 2018</dd></div>
       </dl>
