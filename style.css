@@ -46,7 +46,7 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 
 .mapwrap { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
 #cv { display: block; width: 100%; cursor: pointer; }
-.maphead { position: absolute; left: 1rem; top: .6rem; margin: 0; pointer-events: none; font-size: .95rem; }
+.maphead { margin: 0 0 .4rem; font-size: .95rem; }
 .maphead b { font-family: Fraunces, serif; font-size: 1.6rem; font-weight: 600; }
 #play { padding: .4rem .9rem; border-radius: 99px; border: 0; background: var(--ink); color: var(--paper); white-space: nowrap; }
 .note { color: var(--soft); font-size: .85rem; }
@@ -123,3 +123,34 @@ body::before { content: ""; position: fixed; z-index: 10; left: 0; top: 0; botto
 .guide:hover img { transform: translateY(-3px); }
 .guide b { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.15rem; margin-top: .3rem; }
 .guide span { color: var(--soft); font-size: .9rem; }
+
+/* Phones: header scrolls away (it would cover a third of the screen), brand on one line, readout stacked. */
+.brand span { white-space: nowrap; }
+.time-ruler-read { flex-wrap: wrap; row-gap: 0; }
+@media (max-width: 640px) {
+  .topbar { position: static; flex-wrap: wrap; gap: .3rem 1rem; padding-block: .6rem; }
+  html { scroll-padding-top: 0; }
+  nav { gap: .9rem; }
+  nav a { padding: .35rem 0; }
+  .time-ruler-read { flex-direction: column; align-items: center; }
+  .time-ruler-read strong { font-size: 1.5rem; }
+  .head { align-items: start; }
+  #play { padding: .55rem 1rem; }
+}
+
+/* Near me */
+#near-me:disabled { opacity: .6; }
+select.chip { appearance: auto; }
+.toolbar { flex-wrap: wrap; }
+.toolbar .chip { min-height: 40px; }
+.nearby:empty { display: none; }
+.nearby { margin: .8rem 0 0; padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.nearby p { margin: 0 0 .4rem; display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: baseline; }
+.nearby p span { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--soft); }
+.nearby i { flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
+.nearby ol { list-style: none; margin: 0; padding: 0; columns: 2 280px; column-gap: 2rem; }
+.nearby li { display: flex; align-items: baseline; gap: .5rem; padding: .3rem 0; break-inside: avoid; }
+.nearby small { color: var(--soft); white-space: nowrap; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 99; }
+.confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; animation: fall 2.8s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes fall { to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: .7; } }

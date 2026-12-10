@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 
-let WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
+let near = null, WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
 const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country], wall places left out
 
 // ---- map: equirectangular, same projection as geo.js
@@ -37,6 +37,10 @@ function drawMap() {
   g.globalAlpha = 1; g.strokeStyle = css.getPropertyValue('--paper'); g.lineWidth = 1 / s;
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr)) {
     g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
+  }
+  if (near) {  // you are here, and the circle being searched (1° of latitude ≈ 111 km; map units per degree are equal on both axes)
+    g.strokeStyle = '#b3261e'; g.lineWidth = 1.5 / s; g.beginPath(); g.arc(X(near.lon), Y(near.lat), Math.max(4 / s, near.r / 111 * GEO.W / 360), 0, 7); g.stroke();
+    g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X(near.lon), Y(near.lat), 4 / s, 0, 7); g.fill();
   }
   $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places today' : `places founded by ${yr}`}`;
 }
@@ -87,11 +91,13 @@ function ruler() {
   const read = document.createElement('div'), s = svg('svg', { role: 'slider', tabindex: 0, height: H, 'aria-valuemin': MIN, 'aria-valuemax': NOW, 'aria-label': 'Year: drag, tap or use the arrow keys' });
   read.className = 'time-ruler-read';
   box.replaceChildren(read, s);
-  let width = box.clientWidth || 900, drag = null;
+  let width = box.clientWidth || 900, drag = null, c = year;  // c: the year at the middle of the ruler
   const ppy = () => (width / 2 - 10) / HALF(width);
   function draw() {
-    const half = HALF(width), p = ppy(), cx = width / 2, lo = Math.max(MIN, year - half), hi = Math.min(NOW + 1, year + 1 + half);
-    const era = ERAS.find(e => year >= e[0] && year <= e[1]), Xm = y => cx + (y - year - 0.5) * p;
+    // The years slide under a fixed needle, except near 1450 and today, where the ruler stops and the needle moves: no empty half.
+    const half = HALF(width), p = ppy(), cx = width / 2;
+    c = Math.max(MIN + half, Math.min(year, NOW - half));
+    const lo = c - half, hi = c + 1 + half, era = ERAS.find(e => year >= e[0] && year <= e[1]), Xm = y => cx + (y - c - 0.5) * p, nx = Xm(year + 0.5);
     read.innerHTML = `<strong>${year >= NOW ? 'Today' : year}</strong><span>${esc(era?.[2])}</span>`;
     s.setAttribute('viewBox', `0 0 ${width} ${H}`);
     s.setAttribute('aria-valuenow', year);
@@ -101,7 +107,8 @@ function ruler() {
       if (to + 1 < lo || from > hi) return;
       const x0 = Xm(Math.max(from, lo)), x1 = Xm(Math.min(to + 1, hi)), lw = label.length * 7.4 + 24, mid = (x0 + x1) / 2;
       if (i % 2) kids.push(svg('rect', { class: 'tr-band', x: x0, y: 2, width: Math.max(0, x1 - x0), height: RULE - 2 }));
-      if (x1 - x0 > lw && Math.abs(mid - cx) > lw / 2 + 6) kids.push(svg('text', { class: 'tr-era', x: mid, y: 13, 'text-anchor': 'middle' }, label));
+      // the needle's own era is named once, in the readout above
+      if (label !== era?.[2] && x1 - x0 > lw && Math.abs(mid - nx) > lw / 2 + 6) kids.push(svg('text', { class: 'tr-era', x: mid, y: 13, 'text-anchor': 'middle' }, label));
     });
     kids.push(svg('line', { class: 'tr-rule', x1: Xm(lo), x2: Xm(hi), y1: RULE, y2: RULE }));
     const label = [1, 2, 5, 10, 20].find(n => n * p >= (width < 600 ? 44 : 60)) || 20;
@@ -109,7 +116,7 @@ function ruler() {
       const major = y % label === 0;
       if (!major && p < 5 && y % 5) continue;
       kids.push(svg('line', { class: major ? 'tr-major' : 'tr-tick', x1: Xm(y), x2: Xm(y), y1: RULE, y2: RULE + (major ? 9 : y % 5 ? 3.5 : 6) }));
-      if (major && Math.abs(y - year) * p > 26 && y <= NOW) kids.push(svg('text', { class: 'tr-num', x: Xm(y + 0.5), y: 58, 'text-anchor': 'middle' }, y));
+      if (major && Math.abs(y + 0.5 - year - 0.5) * p > 26 && y <= NOW) kids.push(svg('text', { class: 'tr-num', x: Xm(y + 0.5), y: 58, 'text-anchor': 'middle' }, y));
     }
     const near = famous().filter(a => a.founded >= lo && a.founded <= hi);
     for (const a of near) {
@@ -124,20 +131,20 @@ function ruler() {
       const taken = [];
       for (const a of near.sort((a, b) => Math.abs(a.founded - year) - Math.abs(b.founded - year))) {
         if (taken.length >= 2) break;
-        const px = Xm(a.founded + 0.5), w = a.name.length * 6.4 + 8, left = px < cx, x0 = left ? px - w : px, x1 = left ? px : px + w;
-        if ((x0 < cx + 8 && x1 > cx - 8) || x0 < width * 0.08 || x1 > width * 0.92 || taken.some(r => x0 < r.b + 14 && x1 > r.a - 14)) continue;
+        const px = Xm(a.founded + 0.5), w = a.name.length * 6.4 + 8, left = px < nx, x0 = left ? px - w : px, x1 = left ? px : px + w;
+        if ((x0 < nx + 8 && x1 > nx - 8) || x0 < width * 0.08 || x1 > width * 0.92 || taken.some(r => x0 < r.b + 14 && x1 > r.a - 14)) continue;
         taken.push({ a: x0, b: x1 });
         kids.push(svg('text', { class: 'tr-name', x: px + (left ? -4 : 4), y: 30, 'text-anchor': left ? 'end' : 'start' }, a.name));
       }
     }
-    kids.push(svg('line', { class: 'tr-needle', x1: cx, x2: cx, y1: 2, y2: RULE + 14 }), svg('path', { class: 'tr-needle-head', d: `M${cx - 5} 0h10l-5 7z` }));
+    kids.push(svg('line', { class: 'tr-needle', x1: nx, x2: nx, y1: 2, y2: RULE + 14 }), svg('path', { class: 'tr-needle-head', d: `M${nx - 5} 0h10l-5 7z` }));
     s.replaceChildren(...kids);
   }
   s.addEventListener('pointerdown', e => { drag = { x: e.clientX, year, moved: false }; s.setPointerCapture(e.pointerId); box.classList.add('dragging'); });
   s.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true; if (drag.moved) setYear(drag.year - dx / ppy()); });
   s.addEventListener('pointerup', e => {
     const d = drag; drag = null; box.classList.remove('dragging');
-    if (d && !d.moved) { const r = s.getBoundingClientRect(); setYear(Math.floor(year + 0.5 + (e.clientX - r.left - width / 2) / ppy())); } // a tap moves the needle to the tapped year
+    if (d && !d.moved) { const r = s.getBoundingClientRect(); setYear(Math.floor(c + 0.5 + (e.clientX - r.left - width / 2) / ppy())); } // a tap moves the needle to the tapped year
   });
   s.addEventListener('pointercancel', () => { drag = null; box.classList.remove('dragging'); });
   s.addEventListener('keydown', e => {
@@ -164,6 +171,41 @@ $('rail').addEventListener('click', e => {
   const b = e.target.closest('[data-id]'), a = b && WALL.find(x => x.t + '/' + x.id === b.dataset.id);
   if (a) { setYear(a.founded); show(a); }
 });
+
+// ---- Near me: the guides' finder (same distances, same radius choices), across all four walls
+const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
+const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
+function nearMe() {
+  const b = $('near-me');
+  if (!navigator.geolocation) return void ($('nearby').textContent = 'This browser cannot share your location.');
+  b.disabled = true; $('nearby').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(p => {
+    b.disabled = false; $('f-radius').hidden = false;
+    near = { lat: p.coords.latitude, lon: p.coords.longitude, r: +$('f-radius').value };
+    if (year < NOW) setYear(NOW); else drawMap();
+    drawNear(true);
+  }, () => { b.disabled = false; $('nearby').textContent = 'Location was not shared, so places near you cannot be found.'; }, { timeout: 15000, maximumAge: 600000 });
+}
+function drawNear(fresh) {
+  if (!near) return;
+  const d = (la, lo) => km(near.lat, near.lon, la, lo), seen = new Set(), count = {};
+  const wall = WALL.filter(a => on.has(a.t) && a.lat != null && !seen.has(a.name) && seen.add(a.name) && d(a.lat, a.lon) <= near.r).map(a => [d(a.lat, a.lon), a]).sort((x, y) => x[0] - y[0]);
+  const world = TYPES.filter(t => on.has(t)).flatMap(t => (WORLD[t] || []).filter(p => d(p[0], p[1]) <= near.r).map(p => [d(p[0], p[1]), t, p])).sort((x, y) => x[0] - y[0]);
+  for (const [, a] of wall) count[a.t] = (count[a.t] || 0) + 1;
+  for (const [, t] of world) count[t] = (count[t] || 0) + 1;
+  const all = wall.length + world.length, parts = TYPES.filter(t => count[t]).map(t => `<span style="--c:${T[t].c}"><i></i>${count[t].toLocaleString()} ${count[t] === 1 ? one(t) : T[t].name.toLowerCase()}</span>`);
+  const row = (dk, t, name, href) => `<li style="--c:${T[t].c}"><i></i>${href ? `<a href="${href}">${esc(name)}</a>` : esc(name)} <small>${one(t)} · ${kmTag(dk)}</small></li>`;
+  $('nearby').innerHTML = `<p><b>${all ? `${all.toLocaleString()} ${all === 1 ? 'place' : 'places'} within ${near.r} km of you` : `Nothing within ${near.r} km yet. Try a wider circle.`}</b> ${parts.join(' ')}</p>` +
+    (all ? `<ol>${wall.slice(0, 6).map(([dk, a]) => row(dk, a.t, a.name, link(a))).join('')}${world.slice(0, wall.length ? 6 : 10).map(([dk, t, p]) => row(dk, t, p[4], /^Q\d+$/.test(p[5]) ? `https://www.wikidata.org/wiki/${p[5]}` : '')).join('')}</ol>` : '');
+  if (fresh && all) confetti();
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('div'), cols = TYPES.map(t => T[t].c); c.className = 'confetti'; c.setAttribute('aria-hidden', 'true');
+  c.innerHTML = Array.from({ length: 90 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.random() * 4 | 0]};animation-delay:${(Math.random() * .7).toFixed(2)}s;--x:${((Math.random() - .5) * 240) | 0}px;--r:${(Math.random() * 900) | 0}deg"></i>`).join('');
+  document.body.append(c); setTimeout(() => c.remove(), 3800);
+}
 
 // ---- tiles, legend, totals
 function drawTop() {
@@ -215,7 +257,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); }
+function drawAll() { drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -227,6 +269,8 @@ document.addEventListener('click', e => {
 });
 $('play').addEventListener('click', play);
 $('today').addEventListener('click', () => setYear(NOW));
+$('near-me').addEventListener('click', nearMe);
+$('f-radius').addEventListener('change', () => { if (near) { near.r = +$('f-radius').value; drawNear(); drawMap(); } });
 ruler();
 $('cv').addEventListener('click', pick);
 addEventListener('resize', drawMap);
@@ -248,8 +292,8 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     const files = await Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)));
     const rows = [];
     for (const d of files) if (d) {
-      const f = d.fields, la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country');
-      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c]]);
+      const f = d.fields, n = f.indexOf('name'), la = f.indexOf('lat'), lo = f.indexOf('lon'), q = f.indexOf('wikidata'), c = f.indexOf('country');
+      for (const r of d[t] || []) if (!onWall.has(r[q])) rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q]]);
     }
     WORLD[t] = rows;
     drawAll();

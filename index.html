@@ -35,11 +35,13 @@
       <div class="legend" id="legend" role="group" aria-label="Show or hide a kind of place"></div>
     </div>
     <div id="ruler" class="time-ruler"></div>
-    <div class="toolbar"><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button></div>
+    <div class="toolbar"><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button><button type="button" class="chip" id="near-me">📍 Near me</button>
+      <select id="f-radius" class="chip" aria-label="Distance from you" hidden><option value="5">within 5 km</option><option value="10">within 10 km</option><option value="25" selected>within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="250">within 250 km</option></select></div>
+    <p class="maphead" id="maphead" aria-live="polite"></p>
     <div class="mapwrap">
       <canvas id="cv" role="img" aria-label="World map of galleries, libraries, archives and museums"></canvas>
-      <p class="maphead" id="maphead" aria-live="polite"></p>
     </div>
+    <div class="nearby" id="nearby" aria-live="polite"></div>
     <div class="rail" id="rail" role="list" aria-label="Places founded around this year"></div>
     <p class="note" id="mapnote"></p>
     <div class="card" id="card" hidden></div>
