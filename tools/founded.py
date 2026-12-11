@@ -1,4 +1,4 @@
-"""Build data/founded.json: the founding year (Wikidata P571, "inception") of every place on the four walls.
+"""Build data/founded.json: the founding year (Wikidata P571, "inception") of every place on the walls.
 
     python3 tools/founded.py [out]
 
@@ -10,7 +10,7 @@ Output: {"retrieved": date, "archives": {"Q123": 1891, ...}, ..., "md": {"archiv
 import json, re, sys, time, urllib.parse, urllib.request
 from datetime import date
 
-WALLS = ['archives', 'galleries', 'museums', 'libraries']
+WALLS = ['archives', 'galleries', 'museums', 'libraries', 'manuscripts']
 RAW = 'https://raw.githubusercontent.com/ServantsOfKnowledge/wall-of-{0}/main/data/{1}.json'
 UA = {'User-Agent': 'grand-wall-of-glam-data/1.0 (open data project)', 'Accept': 'application/sparql-results+json'}
 

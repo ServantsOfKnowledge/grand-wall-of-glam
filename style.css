@@ -30,7 +30,7 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .total { font-size: 1.15rem; margin: 1.5rem 0 1rem; }
 .total b { font-family: Fraunces, serif; font-size: 1.6em; font-weight: 600; }
 .total small { color: var(--soft); }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; }
 .tile { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--c); color: #fff; text-decoration: none; transition: transform .15s; box-shadow: 0 0 0 1px var(--line); }
 .tile:hover { transform: translateY(-3px); }
 .tile img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #fff; }
@@ -38,7 +38,7 @@ main > section { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem); max-wid
 .tile b { font-family: Fraunces, serif; font-size: 1.8rem; font-weight: 600; line-height: 1; }
 .tile .tb > span { font-size: 1.05rem; }
 .tile small { display: block; opacity: .9; font-size: .8rem; margin-top: .3rem; }
-@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile:last-child:nth-child(odd) { grid-column: span 2; } }
 @media (max-width: 640px) { .tiles { gap: .5rem; } .tile .tb { padding: .5rem .6rem .6rem; } .tile b { font-size: 1.35rem; } .tile .tb > span { font-size: .9rem; } .tile small { font-size: .72rem; } }
 
 .legend, .months { display: flex; flex-wrap: wrap; gap: .4rem; }
