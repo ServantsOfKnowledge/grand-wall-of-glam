@@ -232,3 +232,8 @@ select.chip { appearance: auto; }
 .found small { color: var(--soft); }
 .found .none { color: var(--soft); }
 @media (max-width: 600px) { .finder select { flex: 1 1 40%; min-width: 0; } }
+
+/* the footer stays at the bottom of the screen */
+footer.sok { position: sticky; bottom: 0; z-index: 5; background: var(--paper); max-width: none; padding-inline: max(1rem, calc((100% - 1240px) / 2 + clamp(1rem, 4vw, 3rem))); }
+/* on phones the pinned footer keeps to one short row; the tagline is in About */
+@media (max-width: 760px) { .sok { flex-wrap: nowrap; padding-block: 8px max(8px, env(safe-area-inset-bottom, 0px)); font-size: 12.5px; } .sok .tagline { display: none; } .sok .give { min-height: 32px; padding: 0 11px; font-size: 12.5px; } }
