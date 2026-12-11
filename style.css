@@ -232,3 +232,4 @@ select.chip { appearance: auto; }
 .found small { color: var(--soft); }
 .found .none { color: var(--soft); }
 @media (max-width: 600px) { .finder select { flex: 1 1 40%; min-width: 0; } }
+.also { margin: .9rem 0 0; font-size: .95rem; color: var(--muted); }
