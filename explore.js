@@ -14,7 +14,7 @@ document.addEventListener('click', e => {
   if (p[k]) delete p[k]; else p[k] = { t: b.dataset.st, name: b.dataset.nm, city, at: new Date().toISOString().slice(0, 10) };
   localStorage.setItem(PASS, JSON.stringify(p));
   document.querySelectorAll(`[data-stamp="${CSS.escape(k)}"]`).forEach(x => { x.setAttribute('aria-pressed', !!p[k]); x.textContent = p[k] ? '✓ Been here' : 'I’ve been here'; });
-  if (p[k] && city && TYPES.every(t => Object.values(p).some(s => s.city === city && s.t === t))) confetti();  // all four in one city
+  if (p[k] && city && TYPES.every(t => Object.values(p).some(s => s.city === city && s.t === t))) confetti();  // every wall in one city
   if (xtab === 'passport') explore.draw();
 });
 
@@ -116,7 +116,7 @@ const VIEWS = {
     const done = Object.entries(cities).filter(([, s]) => s.size === 4).map(([c]) => c);
     return `<p>Visit one gallery, one library, one archive and one museum in the same city. Tap “I’ve been here” on a place (on its card, in Near me or in Hidden India) after you’ve been, and it gets a stamp. Stamps stay on this device.</p>
       ${Object.keys(cities).length ? Object.entries(cities).map(([c, s]) => `<div class="pp"><b>${esc(c)}</b> ${TYPES.map(t => `<span class="st" style="--c:${T[t].c}" aria-label="${T[t].name.slice(0, -1).replace(/ie$/, 'y')}: ${s.has(t) ? 'stamped' : 'not yet'}">${s.has(t) ? '✓' : '·'} ${one(t)}</span>`).join('')}${s.size === 4 ? ' <em>Challenge done! 🎉</em>' : ''}</div>`).join('')
-        : '<p class="big">No stamps yet. Try <button type="button" class="chip" id="pp-near">📍 Near me</button> to find all four close by.</p>'}
+        : '<p class="big">No stamps yet. Try <button type="button" class="chip" id="pp-near">📍 Near me</button> to find every kind close by.</p>'}
       ${done.length ? `<p class="big">You finished the challenge in ${done.map(esc).join(', ')}.</p>` : ''}
       <p class="note">${Object.keys(p).length} ${Object.keys(p).length === 1 ? 'stamp' : 'stamps'}</p>`;
   },
