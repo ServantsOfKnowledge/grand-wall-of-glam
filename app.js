@@ -1,10 +1,11 @@
-// Grand Wall of GLAM: reads the four sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
+// Grand Wall of GLAM: reads the five sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
 // The only data of its own is data/founded.json (Wikidata founding years), refreshed weekly by .github/workflows/founded.yml.
 const T = {
   galleries: { name: 'Galleries', c: '#c8861a', hash: 'g-' },
   libraries: { name: 'Libraries', c: '#4f5bd5', hash: 'a-' },
   archives: { name: 'Archives', c: '#0f8a94', hash: 'a-' },
   museums: { name: 'Museums', c: '#9b4fd1', hash: 'a-' },
+  gardens: { name: 'Gardens', c: '#4d9a3a', hash: 'a-' },
 };
 const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500, MIN = 1450;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -215,7 +216,7 @@ $('rail').addEventListener('click', e => {
   if (a) { setYear(a.founded); show(a); }
 });
 
-// ---- Near me: the guides' finder (same distances, same radius choices), across all four walls
+// ---- Near me: the guides' finder (same distances, same radius choices), across all five walls
 const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
 const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
@@ -398,7 +399,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
   });
   await Promise.all(TYPES.map(t => json(site(t) + 'data/photos.json').then(d => { PHOTOS[t] = d; }).catch(() => {})));
   await Promise.all(TYPES.map(t => json(site(t) + 'data/news.json').then(d => d.items.forEach(it => NEWS.push({ ...it, w: t }))).catch(() => {})));
-  if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
+  if (!WALL.length) $('total').textContent = 'Could not open the walls. Check your connection and reload.';
   drawAll();
   const onWall = new Set(WALL.map(a => a.wikidata).filter(Boolean));
   const dup = sameAs(WALL), seenQ = new Set();  // one dot per place, even when Wikidata files it under two kinds
@@ -431,7 +432,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
   const target = document.getElementById(a.getAttribute('href').slice(1));
   if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
 }));
-// Links that leave the portal (the four walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
+// Links that leave the portal (the walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
   if (a && !a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }
