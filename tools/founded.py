@@ -10,7 +10,7 @@ Output: {"retrieved": date, "archives": {"Q123": 1891, ...}, ..., "md": {"archiv
 import json, re, sys, time, urllib.parse, urllib.request
 from datetime import date
 
-WALLS = ['archives', 'galleries', 'museums', 'libraries', 'gardens', 'heritage', 'theatres', 'bookshops', 'radio']
+WALLS = ['archives', 'galleries', 'museums', 'libraries', 'gardens', 'heritage', 'theatres', 'science-centres', 'manuscripts', 'bookshops', 'radio']
 RAW = 'https://raw.githubusercontent.com/servantsofknowledge/wall-of-{0}/main/data/{1}.json'
 UA = {'User-Agent': 'grand-wall-of-glam-data/1.0 (open data project)', 'Accept': 'application/sparql-results+json'}
 
@@ -39,7 +39,7 @@ def year(value):
 def qids(wall):
     world = get(RAW.format(wall, 'world-' + wall))
     col = world['fields'].index('wikidata')
-    ids = {row[col] for row in world[wall] if re.fullmatch(r'Q\d+', row[col] or '')}
+    ids = {row[col] for row in world.get(wall, []) if re.fullmatch(r'Q\d+', row[col] or '')}
     ids |= {a['wikidata'] for a in get(RAW.format(wall, wall))[wall] if re.fullmatch(r'Q\d+', a.get('wikidata') or '')}
     return sorted(ids)
 
