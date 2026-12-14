@@ -11,7 +11,7 @@ import json, re, sys, time, urllib.parse, urllib.request
 from datetime import date
 
 WALLS = ['archives', 'galleries', 'museums', 'libraries', 'gardens', 'heritage']
-RAW = 'https://raw.githubusercontent.com/ServantsOfKnowledge/wall-of-{0}/main/data/{1}.json'
+RAW = 'https://raw.githubusercontent.com/servantsofknowledge/wall-of-{0}/main/data/{1}.json'
 UA = {'User-Agent': 'grand-wall-of-glam-data/1.0 (open data project)', 'Accept': 'application/sparql-results+json'}
 
 
