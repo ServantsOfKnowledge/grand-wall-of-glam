@@ -1,4 +1,4 @@
-// Grand Wall of GLAM: reads the seven sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
+// Grand Wall of GLAM: reads the nine sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
 // The only data of its own is data/founded.json (Wikidata founding years), refreshed weekly by .github/workflows/founded.yml.
 const T = {
   galleries: { name: 'Galleries', c: '#c8861a', hash: 'g-' },
@@ -8,6 +8,8 @@ const T = {
   gardens: { name: 'Gardens', c: '#4d9a3a', hash: 'a-' },
   heritage: { name: 'Heritage sites', wall: 'Heritage', c: '#c2532b', hash: 'a-' },
   theatres: { name: 'Theatres', c: '#d0467a', hash: 'a-' },
+  bookshops: { name: 'Bookshops', c: '#8b5a2b', hash: 'a-' },
+  radio: { name: 'Radio stations', wall: 'Radio', c: '#5b6b7a', hash: 'a-' },
 };
 const BCE = y => y < 0 ? `${-y} BCE` : y;  // heritage sites can be older than the Common Era
 const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500, MIN = 1450;
@@ -219,7 +221,7 @@ $('rail').addEventListener('click', e => {
   if (a) { setYear(a.founded); show(a); }
 });
 
-// ---- Near me: the guides' finder (same distances, same radius choices), across all seven walls
+// ---- Near me: the guides' finder (same distances, same radius choices), across all nine walls
 const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
 const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
@@ -407,7 +409,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].wall 
   const onWall = new Set(WALL.map(a => a.wikidata).filter(Boolean));
   const dup = sameAs(WALL), seenQ = new Set();  // one dot per place, even when Wikidata files it under two kinds
   // fetched together, sorted in TYPES order, so a place filed under two kinds always lands on the same one
-  const all = await Promise.all(TYPES.map(t => Promise.all([`world-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)))));
+  const all = await Promise.all(TYPES.map(t => Promise.all([`world-${t}`, `osm-${t}`, 'iima'].map(f => json(site(t) + `data/${f}.json`).catch(() => null)))));
   TYPES.forEach((t, i) => {
     const files = all[i], rows = [];
     for (const d of files) if (d) {
