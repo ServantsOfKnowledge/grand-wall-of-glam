@@ -1,17 +1,11 @@
-// Grand Wall of GLAM: reads the nine sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
+// Grand Wall of GLAM: reads the four sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
 // The only data of its own is data/founded.json (Wikidata founding years), refreshed weekly by .github/workflows/founded.yml.
 const T = {
   galleries: { name: 'Galleries', c: '#c8861a', hash: 'g-' },
   libraries: { name: 'Libraries', c: '#4f5bd5', hash: 'a-' },
   archives: { name: 'Archives', c: '#0f8a94', hash: 'a-' },
   museums: { name: 'Museums', c: '#9b4fd1', hash: 'a-' },
-  gardens: { name: 'Gardens', c: '#4d9a3a', hash: 'a-' },
-  heritage: { name: 'Heritage sites', wall: 'Heritage', c: '#c2532b', hash: 'a-' },
-  theatres: { name: 'Theatres', c: '#d0467a', hash: 'a-' },
-  'science-centres': { name: 'Science centres', wall: 'Science Centres', c: '#2f7fd6', hash: 'a-' },
-  manuscripts: { name: 'Manuscripts', c: '#b91c1c', hash: 'a-' },
 };
-const BCE = y => y < 0 ? `${-y} BCE` : y;  // heritage sites can be older than the Common Era
 const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500, MIN = 1450;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const site = t => `../wall-of-${t}/`, link = a => site(a.t) + '#' + T[a.t].hash + a.id;
@@ -107,8 +101,8 @@ const pic = (a, w) => { const p = PHOTOS[a.t]?.[a.photo]; return p ? `src="${sit
 const credit = a => { const p = PHOTOS[a.t]?.[a.photo]; return `Photo: ${esc(p ? [p.author, p.licence].filter(Boolean).join(', ') || 'Wikimedia Commons' : 'Wikimedia Commons')}`; };
 function cardHtml(a, big) {
   return `${big && a.photo ? `<figure class="ph"><img ${pic(a, 500)} alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><figcaption><a href="${commonsPage(a.photo)}">${credit(a)}</a></figcaption></figure>` : ''}<span class="tag" style="--c:${T[a.t].c}">${T[a.t].name.slice(0, -1).replace(/ie$/, 'y')}</span>
-    <h3><a href="${link(a)}">${esc(a.name)}</a></h3><p class="meta">${esc([a.city, a.country].filter(Boolean).join(', '))}${a.founded ? ` · founded ${BCE(a.founded)}` : ''}</p>
-    <p>${esc(a.about)}</p>${a.treasure ? `<p><b>Treasure:</b> ${esc(a.treasure)}</p>` : ''}<p class="acts"><a class="more" href="${link(a)}">Open on the Wall of ${T[a.t].wall || T[a.t].name} ›</a> ${stampBtn(a.t + '/' + a.id, a.t, a.name, a.city || a.country)}</p>`;
+    <h3><a href="${link(a)}">${esc(a.name)}</a></h3><p class="meta">${esc([a.city, a.country].filter(Boolean).join(', '))}${a.founded ? ` · founded ${a.founded}` : ''}</p>
+    <p>${esc(a.about)}</p>${a.treasure ? `<p><b>Treasure:</b> ${esc(a.treasure)}</p>` : ''}<p class="acts"><a class="more" href="${link(a)}">Open on the Wall of ${T[a.t].name} ›</a> ${stampBtn(a.t + '/' + a.id, a.t, a.name, a.city || a.country)}</p>`;
 }
 
 let timer;
@@ -221,7 +215,7 @@ $('rail').addEventListener('click', e => {
   if (a) { setYear(a.founded); show(a); }
 });
 
-// ---- Near me: the guides' finder (same distances, same radius choices), across all nine walls
+// ---- Near me: the guides' finder (same distances, same radius choices), across all four walls
 const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
 const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
@@ -331,7 +325,7 @@ function drawTop() {
   const loading = TYPES.some(t => !WORLD[t]);
   $('total').innerHTML = `<b>${all.toLocaleString()}</b> places in <b>${countries}</b> countries${loading ? ' <small>(world maps still loading…)</small>' : ''}`;
   $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
-    <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].wall || T[t].name} ›</small></span></a>`).join('');
+    <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`).join('');
   $('legend').innerHTML = TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
 }
 
@@ -359,7 +353,7 @@ function drawTimeline() {
   for (const a of list) {
     const e = era(a.founded);
     if (e !== cur) { html += `${cur ? '</ol>' : ''}<h4>${e}</h4><ol>`; cur = e; }
-    html += `<li style="--c:${T[a.t].c}"><span class="y">${BCE(a.founded)}</span><i></i><a href="${link(a)}">${esc(a.name)}</a> <small>${esc([a.city, a.country].filter(Boolean).join(', '))}</small></li>`;
+    html += `<li style="--c:${T[a.t].c}"><span class="y">${a.founded}</span><i></i><a href="${link(a)}">${esc(a.name)}</a> <small>${esc([a.city, a.country].filter(Boolean).join(', '))}</small></li>`;
   }
   $('river').innerHTML = html + (cur ? '</ol>' : '');
 }
@@ -390,7 +384,7 @@ $('f-radius').addEventListener('change', () => { if (near) { near.r = +$('f-radi
 ruler();
 $('cv').addEventListener('click', pick);
 addEventListener('resize', drawMap);
-$('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].wall || T[t].name}</a>`).join(', ');
+$('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}</a>`).join(', ');
 
 (async () => {
   FOUNDED = await json('data/founded.json').catch(() => ({}));
@@ -404,7 +398,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].wall 
   });
   await Promise.all(TYPES.map(t => json(site(t) + 'data/photos.json').then(d => { PHOTOS[t] = d; }).catch(() => {})));
   await Promise.all(TYPES.map(t => json(site(t) + 'data/news.json').then(d => d.items.forEach(it => NEWS.push({ ...it, w: t }))).catch(() => {})));
-  if (!WALL.length) $('total').textContent = 'Could not open the walls. Check your connection and reload.';
+  if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
   drawAll();
   const onWall = new Set(WALL.map(a => a.wikidata).filter(Boolean));
   const dup = sameAs(WALL), seenQ = new Set();  // one dot per place, even when Wikidata files it under two kinds
@@ -437,7 +431,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
   const target = document.getElementById(a.getAttribute('href').slice(1));
   if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
 }));
-// Links that leave the portal (the walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
+// Links that leave the portal (the four walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
   if (a && !a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }

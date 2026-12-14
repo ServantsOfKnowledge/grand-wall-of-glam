@@ -14,7 +14,7 @@ document.addEventListener('click', e => {
   if (p[k]) delete p[k]; else p[k] = { t: b.dataset.st, name: b.dataset.nm, city, at: new Date().toISOString().slice(0, 10) };
   localStorage.setItem(PASS, JSON.stringify(p));
   document.querySelectorAll(`[data-stamp="${CSS.escape(k)}"]`).forEach(x => { x.setAttribute('aria-pressed', !!p[k]); x.textContent = p[k] ? '✓ Been here' : 'I’ve been here'; });
-  if (p[k] && city && TYPES.every(t => Object.values(p).some(s => s.city === city && s.t === t))) confetti();  // every wall in one city
+  if (p[k] && city && TYPES.every(t => Object.values(p).some(s => s.city === city && s.t === t))) confetti();  // all four in one city
   if (xtab === 'passport') explore.draw();
 });
 
@@ -30,7 +30,7 @@ function everything() {
   return ALL;
 }
 const where = x => esc([x.city, x.country].filter(Boolean).join(', '));
-const item = (x, extra = '') => `<li style="--c:${T[x.t].c}"><i></i><span>${x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : esc(x.name)} <small>${one(x.t)}${x.y != null ? ` · ${BCE(x.y)}` : ''}${where(x) ? ` · ${where(x)}` : ''}${extra}</small></span></li>`;
+const item = (x, extra = '') => `<li style="--c:${T[x.t].c}"><i></i><span>${x.href ? `<a href="${x.href}">${esc(x.name)}</a>` : esc(x.name)} <small>${one(x.t)}${x.y != null ? ` · ${x.y}` : ''}${where(x) ? ` · ${where(x)}` : ''}${extra}</small></span></li>`;
 const counts = list => TYPES.map(t => [t, list.filter(x => x.t === t).length]).filter(([, n]) => n).map(([t, n]) => `<span style="--c:${T[t].c}"><i></i>${n.toLocaleString()} ${n === 1 ? one(t) : T[t].name.toLowerCase()}</span>`).join(' ');
 const loadingNote = () => TYPES.some(t => !WORLD[t]) ? '<p class="note">The world maps are still loading, so these numbers will grow.</p>' : '';
 const wallsFirst = (a, b) => !!b.wall - !!a.wall;
@@ -79,7 +79,7 @@ const VIEWS = {
     const list = everything().filter(x => x.y != null && x.lat != null && km(near.lat, near.lon, x.lat, x.lon) <= 50).sort((a, b) => a.y - b.y);
     if (!list.length) return '<p>No place within 50 km of you has a known founding year yet.</p>' + loadingNote();
     const o = list[0], age = NOW - o.y;
-    return `<p class="big">The oldest within 50 km: <b>${o.href ? `<a href="${o.href}">${esc(o.name)}</a>` : esc(o.name)}</b>, a ${one(o.t)} founded in ${BCE(o.y)}, ${age.toLocaleString()} years ago, ${kmTag(km(near.lat, near.lon, o.lat, o.lon))} from you.</p>
+    return `<p class="big">The oldest within 50 km: <b>${o.href ? `<a href="${o.href}">${esc(o.name)}</a>` : esc(o.name)}</b>, a ${one(o.t)} founded in ${o.y}, ${age.toLocaleString()} years ago, ${kmTag(km(near.lat, near.lon, o.lat, o.lon))} from you.</p>
       <h3>Then</h3><ul class="xl">${list.slice(1, 9).map(x => item(x, ` · ${kmTag(km(near.lat, near.lon, x.lat, x.lon))}`)).join('')}</ul>${loadingNote()}`;
   },
   walk() {
@@ -116,7 +116,7 @@ const VIEWS = {
     const done = Object.entries(cities).filter(([, s]) => s.size === 4).map(([c]) => c);
     return `<p>Visit one gallery, one library, one archive and one museum in the same city. Tap “I’ve been here” on a place (on its card, in Near me or in Hidden India) after you’ve been, and it gets a stamp. Stamps stay on this device.</p>
       ${Object.keys(cities).length ? Object.entries(cities).map(([c, s]) => `<div class="pp"><b>${esc(c)}</b> ${TYPES.map(t => `<span class="st" style="--c:${T[t].c}" aria-label="${T[t].name.slice(0, -1).replace(/ie$/, 'y')}: ${s.has(t) ? 'stamped' : 'not yet'}">${s.has(t) ? '✓' : '·'} ${one(t)}</span>`).join('')}${s.size === 4 ? ' <em>Challenge done! 🎉</em>' : ''}</div>`).join('')
-        : '<p class="big">No stamps yet. Try <button type="button" class="chip" id="pp-near">📍 Near me</button> to find every kind close by.</p>'}
+        : '<p class="big">No stamps yet. Try <button type="button" class="chip" id="pp-near">📍 Near me</button> to find all four close by.</p>'}
       ${done.length ? `<p class="big">You finished the challenge in ${done.map(esc).join(', ')}.</p>` : ''}
       <p class="note">${Object.keys(p).length} ${Object.keys(p).length === 1 ? 'stamp' : 'stamps'}</p>`;
   },
