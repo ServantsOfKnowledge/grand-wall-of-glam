@@ -1,4 +1,4 @@
-// Grand Wall of GLAM: reads the eight sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
+// Grand Wall of GLAM: reads the nine sister walls' data at runtime (same site, ../wall-of-<type>/data/), keeps no copy.
 // The only data of its own is data/founded.json (Wikidata founding years), refreshed weekly by .github/workflows/founded.yml.
 const T = {
   galleries: { name: 'Galleries', c: '#c8861a', hash: 'g-' },
@@ -9,6 +9,7 @@ const T = {
   heritage: { name: 'Heritage sites', wall: 'Heritage', c: '#c2532b', hash: 'a-' },
   theatres: { name: 'Theatres', c: '#d0467a', hash: 'a-' },
   'science-centres': { name: 'Science centres', wall: 'Science Centres', c: '#2f7fd6', hash: 'a-' },
+  manuscripts: { name: 'Manuscripts', c: '#b91c1c', hash: 'a-' },
 };
 const BCE = y => y < 0 ? `${-y} BCE` : y;  // heritage sites can be older than the Common Era
 const TYPES = Object.keys(T), NOW = new Date().getFullYear(), FROM = 1500, MIN = 1450;
@@ -220,7 +221,7 @@ $('rail').addEventListener('click', e => {
   if (a) { setYear(a.founded); show(a); }
 });
 
-// ---- Near me: the guides' finder (same distances, same radius choices), across all eight walls
+// ---- Near me: the guides' finder (same distances, same radius choices), across all nine walls
 const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 const kmTag = d => `${d < 10 ? d.toFixed(1) : Math.round(d)} km`;
 const one = t => T[t].name.slice(0, -1).replace(/ie$/, 'y').toLowerCase();
