@@ -326,6 +326,7 @@ function drawTop() {
   $('total').innerHTML = `<b>${all.toLocaleString()}</b> places in <b>${countries}</b> countries${loading ? ' <small>(world maps still loading…)</small>' : ''}`;
   $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
     <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`).join('');
+  $('dock-walls').innerHTML = TYPES.map(t => `<li><a href="${site(t)}" style="--c:${T[t].c}"><i></i>Wall of ${T[t].name}<small>${count(t).toLocaleString()}</small></a></li>`).join('');
   $('legend').innerHTML = TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
 }
 
@@ -425,14 +426,56 @@ if ('serviceWorker' in navigator && window.top === window && location.protocol =
 // Always open at the top. The menu scrolls to its section without writing #section into the address, so a reload
 // or a reopened tab doesn't jump down the page, and the browser doesn't restore an old scroll position.
 history.scrollRestoration = 'manual';
+const deep = /^#w=wall-of-[\w-]+\//.test(location.hash) && location.hash;  // a link straight into a wall keeps its hash
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 scrollTo(0, 0);
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const target = document.getElementById(a.getAttribute('href').slice(1));
   if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
 }));
-// Links that leave the portal (the four walls, Wikidata, IIMA, Servants of Knowledge…) open in a new tab, so the portal stays open.
+// The walls (same site, ../wall-of-…/) open inside the page, in a full-screen viewer; phone Back closes it.
+// Other links (Servants of Knowledge, Wikidata…) open in a new tab, so the Grand Wall stays open.
+const viewer = $('viewer');
+function openWall(href) {
+  $('v-frame').contentWindow.location.replace(href); $('v-full').href = href;  // replace: no extra Back steps
+  const here = href.split('#')[0]; for (const a of dock.querySelectorAll('.dock-walls a')) a.toggleAttribute('aria-current', a.getAttribute('href') === here);
+  if (viewer.open) history.replaceState({ wall: 1 }, '', '#w=' + href.slice(3));
+  else { viewer.show(); document.body.classList.add('viewing'); history.pushState({ wall: 1 }, '', '#w=' + href.slice(3)); }  // #w=wall-of-x/#a-id: a link that opens straight into the wall
+}
+const closeWall = () => { if (location.hash.startsWith('#w=')) history.replaceState(null, '', location.pathname); if (viewer.open) { viewer.close(); document.body.classList.remove('viewing'); dock.querySelector('[aria-current]')?.removeAttribute('aria-current'); $('v-frame').contentWindow.location.replace('about:blank'); } };
+$('v-close').onclick = closeWall;
+addEventListener('keydown', e => { if (e.key === 'Escape') dock.classList.contains('open') ? setDock(false) : closeWall(); });
+addEventListener('popstate', () => { if (!location.hash.startsWith('#w=')) closeWall(); });  // inside The Project Wall, its Back steps pass through here too
+if (deep) addEventListener('load', () => openWall('../' + deep.slice(3)));
 document.addEventListener('click', e => {
-  const a = e.target.closest('a[href]');
-  if (a && !a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }
+  const a = e.target.closest('a[href]'), href = a?.getAttribute('href');
+  if (!a || a.id === 'v-full') return;
+  if (a.closest('.dock') && innerWidth < 1100) setDock(false);
+  if (href.startsWith('#')) { closeWall(); return; }
+  if (href.startsWith('../')) { e.preventDefault(); openWall(href); return; }
+  a.target = '_blank'; a.rel = 'noopener';
 }, true);
+
+// ---- the menu: a dock on the screen's edge with the sections and every wall. It floats over an open wall too,
+// so you can jump wall to wall. Tap the tab or slide it out; slide it back to the edge to tuck it away. Either side.
+const dock = $('dock');
+function setDock(open) {
+  dock.classList.toggle('open', open);
+  for (const b of [$('dock-tab'), $('menu-btn')]) b.setAttribute('aria-expanded', open);
+}
+const side = v => { dock.dataset.side = v; try { localStorage.setItem('glam-dock-side', v); } catch {} };
+side((() => { try { return localStorage.getItem('glam-dock-side'); } catch {} })() || (window.top !== window ? 'right' : 'left'));  // inside The Project Wall, keep clear of its menu on the left
+setDock(innerWidth >= 1100);
+$('dock-tab').onclick = $('menu-btn').onclick = () => setDock(!dock.classList.contains('open'));
+$('dock-close').onclick = () => setDock(false);
+$('dock-side').onclick = () => side(dock.dataset.side === 'left' ? 'right' : 'left');
+let sx = null;  // a slide towards the edge closes, away from it opens (touch: the browser may cancel pointer events while panning)
+const slideEnd = x => {
+  if (sx == null) return;
+  const dx = (x - sx) * (dock.dataset.side === 'left' ? 1 : -1); sx = null;
+  if (Math.abs(dx) > 40) setDock(dx > 0);
+};
+dock.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+dock.addEventListener('touchend', e => slideEnd(e.changedTouches[0].clientX));
+dock.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') sx = e.clientX; });
+dock.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') slideEnd(e.clientX); });

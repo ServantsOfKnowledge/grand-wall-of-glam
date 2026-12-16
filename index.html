@@ -22,8 +22,17 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="26" height="26"><span>Grand Wall of <b>GLAM</b></span></a>
-  <nav aria-label="Sections"><a href="#map">Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#news">News</a><a href="#about">About</a></nav>
+  <button type="button" class="menu-btn" id="menu-btn" aria-controls="dock" aria-expanded="false">☰ Menu</button>
 </header>
+<aside class="dock" id="dock" aria-label="Menu: sections and walls">
+  <button type="button" class="dock-tab" id="dock-tab" aria-controls="dock" aria-expanded="false" title="Walls: tap, or slide out"><span>Walls</span></button>
+  <div class="dock-panel">
+    <div class="dock-head"><b>Grand Wall of GLAM</b><button type="button" id="dock-side" title="Move to the other side" aria-label="Move the menu to the other side">⇄</button><button type="button" id="dock-close" aria-label="Close the menu">×</button></div>
+    <nav class="dock-sections" aria-label="Sections"><a href="#map">🗺 Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#news">News</a><a href="#about">About</a></nav>
+    <p class="dock-label">The walls</p>
+    <ul class="dock-walls" id="dock-walls"></ul>
+  </div>
+</aside>
 
 <main id="top">
   <section class="hero">
@@ -117,6 +126,10 @@
     </div>
   </section>
 </main>
+<dialog class="viewer" id="viewer" aria-label="A wall, open inside the Grand Wall of GLAM">
+  <div class="vbar"><button type="button" id="v-close">‹ Back to the Grand Wall</button><a id="v-full" href="#" target="_blank" rel="noopener">Open full wall ↗</a></div>
+  <iframe id="v-frame" title="Wall"></iframe>
+</dialog>
 <footer class="sok"><span><img class="sok-logo" src="assets/sok-logo.png" alt="" width="24" height="24">A project of <a href="https://servantsofknowledge.in/">Servants of Knowledge</a><span class="tagline">: <i>Scanning is the new spinning.</i> Building India’s public library from the ground up.</span></span> <a class="give" href="https://servantsofknowledge.in/">♥ Support<span class="tagline">&nbsp;Servants of Knowledge</span></a></footer>
 <script src="geo.js"></script>
 <script src="app.js"></script>
