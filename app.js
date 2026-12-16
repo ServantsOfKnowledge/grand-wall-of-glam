@@ -444,6 +444,21 @@ function openWall(href) {
 }
 const closeWall = () => { if (location.hash.startsWith('#w=')) history.replaceState(null, '', location.pathname); if (viewer.open) { viewer.close(); document.body.classList.remove('viewing'); dock.querySelector('[aria-current]')?.removeAttribute('aria-current'); $('v-frame').contentWindow.location.replace('about:blank'); } };
 $('v-close').onclick = closeWall;
+// Picking a wall in the menu: only its places on the map, and its card under the map with the way in.
+function wallCard(t) {
+  closeWall(); on.clear(); on.add(t); drawAll();
+  const n = WALL.filter(a => a.t === t).length, all = n + (WORLD[t] || []).length;
+  for (const a of dock.querySelectorAll('.dock-walls a')) a.toggleAttribute('aria-current', a.getAttribute('href') === site(t));
+  const card = $('card'); card.hidden = false;
+  card.innerHTML = `<img class="wallimg" src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()"><h3>Wall of ${T[t].name}</h3>
+    <p class="meta">${all.toLocaleString()} ${T[t].name.toLowerCase()} on the map · ${n} hand-picked</p>
+    <p class="acts"><a class="more" href="${site(t)}">Open the Wall of ${T[t].name} ›</a> <button type="button" class="chip" id="all-walls">Show all four walls</button></p>`;
+  $('maphead').scrollIntoView({ behavior: 'smooth' });  // the map and the card together
+}
+document.addEventListener('click', e => {
+  if (e.target.id !== 'all-walls') return;
+  TYPES.forEach(t => on.add(t)); show(null); dock.querySelector('[aria-current]')?.removeAttribute('aria-current'); drawAll();
+});
 addEventListener('keydown', e => { if (e.key === 'Escape') dock.classList.contains('open') ? setDock(false) : closeWall(); });
 addEventListener('popstate', () => { if (!location.hash.startsWith('#w=')) closeWall(); });  // inside The Project Wall, its Back steps pass through here too
 if (deep) addEventListener('load', () => openWall('../' + deep.slice(3)));
@@ -451,6 +466,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'), href = a?.getAttribute('href');
   if (!a || a.id === 'v-full') return;
   if (a.closest('.dock') && innerWidth < 1100) setDock(false);
+  if (a.closest('.dock-walls')) { e.preventDefault(); wallCard(TYPES.find(t => href === site(t))); return; }
   if (href.startsWith('#')) { closeWall(); return; }
   if (href.startsWith('../')) { e.preventDefault(); openWall(href); return; }
   a.target = '_blank'; a.rel = 'noopener';

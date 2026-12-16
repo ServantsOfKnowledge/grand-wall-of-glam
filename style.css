@@ -278,3 +278,4 @@ body.viewing { overflow: hidden; }
 @media (min-width: 1100px) { body:has(.dock.open[data-side="left"]) main, body:has(.dock.open[data-side="left"]) .topbar { margin-left: 300px; } body:has(.dock.open[data-side="right"]) main, body:has(.dock.open[data-side="right"]) .topbar { margin-right: 300px; } }
 @media (min-width: 1100px) { body:has(.dock.open[data-side="left"]) .viewer { left: 308px; width: auto; right: 0; } body:has(.dock.open[data-side="right"]) .viewer { right: 300px; width: auto; } }
 .dock-walls a[aria-current] { background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 3px 0 0 var(--c); font-weight: 600; }
+.card .wallimg { display: block; width: 100%; height: auto; max-height: 150px; object-fit: cover; object-position: left center; border-radius: 10px; margin-bottom: .6rem; }
