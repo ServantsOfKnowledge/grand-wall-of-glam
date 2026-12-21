@@ -324,10 +324,12 @@ function drawTop() {
   const countries = new Set([...WALL.map(a => a.country), ...TYPES.flatMap(t => (WORLD[t] || []).map(p => p[3]))].filter(Boolean)).size;
   const loading = TYPES.some(t => !WORLD[t]);
   $('total').innerHTML = `<b>${all.toLocaleString()}</b> places in <b>${countries}</b> countries${loading ? ' <small>(world maps still loading…)</small>' : ''}`;
-  $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
-    <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`).join('');
+  const tile = t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
+    <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`;
+  $('tiles').innerHTML = TYPES.map(tile).join('');
   const allOn = on.size === TYPES.length;
-  $('dock-walls').innerHTML = `<li><a href="#map" data-allw style="--c:var(--ink)"${allOn ? ' aria-current="true"' : ''}><i></i>All four walls<small>${all.toLocaleString()}</small></a></li>` + TYPES.map(t => `<li><a href="${site(t)}" style="--c:${T[t].c}"><i></i>Wall of ${T[t].name}<small>${count(t).toLocaleString()}</small></a></li>`).join('');
+  $('dock-walls').innerHTML = `<li><a href="#map" data-allw style="--c:var(--ink)"${allOn ? ' aria-current="true"' : ''}><i></i>All four walls<small>${all.toLocaleString()}</small></a></li>` + TYPES.map(t => on.size === 1 && on.has(t) ? `<li class="open">${tile(t)}</li>`  // the chosen wall opens into its card
+    : `<li><a href="${site(t)}" style="--c:${T[t].c}"><i></i>Wall of ${T[t].name}<small>${count(t).toLocaleString()}</small></a></li>`).join('');
   $('legend').innerHTML = `<button type="button" class="chip" data-allw aria-pressed="${allOn}">All four</button>` + TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
 }
 
@@ -446,19 +448,13 @@ function openWall(href) {
 }
 const closeWall = () => { if (location.hash.startsWith('#w=')) history.replaceState(null, '', location.pathname); if (viewer.open) { viewer.close(); document.body.classList.remove('viewing'); dock.querySelector('[aria-current]')?.removeAttribute('aria-current'); $('v-frame').contentWindow.location.replace('about:blank'); } };
 $('v-close').onclick = closeWall;
-// Picking a wall in the menu: only its places on the map, and its card under the map with the way in.
+// Picking a wall in the menu: only its places on the map, and its line opens into the wall's card, the way in.
 function wallCard(t) {
-  closeWall(); on.clear(); on.add(t); drawAll();
-  const n = WALL.filter(a => a.t === t).length, all = n + (WORLD[t] || []).length;
-  for (const a of dock.querySelectorAll('.dock-walls a')) a.toggleAttribute('aria-current', a.getAttribute('href') === site(t));
-  const card = $('card'); card.hidden = false;
-  card.innerHTML = `<img class="wallimg" src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()"><h3>Wall of ${T[t].name}</h3>
-    <p class="meta">${all.toLocaleString()} ${T[t].name.toLowerCase()} on the map · ${n} hand-picked</p>
-    <p class="acts"><a class="more" href="${site(t)}">Open the Wall of ${T[t].name} ›</a> <button type="button" class="chip" data-allw>Show all four walls</button></p>`;
-  $('maphead').scrollIntoView({ behavior: 'smooth' });  // the map and the card together
+  closeWall(); on.clear(); on.add(t); show(null); drawAll(); setDock(true);
+  $('maphead').scrollIntoView({ behavior: 'smooth' });
 }
-// Back to every wall at once: the "All four" chip, the menu's first line and the wall card's button.
-function showAll() { TYPES.forEach(t => on.add(t)); if ($('card').querySelector('.wallimg')) show(null); drawAll(); }
+// Back to every wall at once: the "All four" chip and the menu's first line.
+function showAll() { TYPES.forEach(t => on.add(t)); drawAll(); }
 addEventListener('keydown', e => { if (e.key === 'Escape') dock.classList.contains('open') ? setDock(false) : closeWall(); });
 addEventListener('popstate', () => { if (!location.hash.startsWith('#w=')) closeWall(); });  // inside The Project Wall, its Back steps pass through here too
 if (deep) addEventListener('load', () => openWall('../' + deep.slice(3)));
@@ -467,7 +463,7 @@ document.addEventListener('click', e => {
   if (!a || a.id === 'v-full') return;
   if (a.closest('.dock') && innerWidth < 1100) setDock(false);
   if ('allw' in a.dataset) { e.preventDefault(); closeWall(); showAll(); $('maphead').scrollIntoView({ behavior: 'smooth' }); return; }
-  if (a.closest('.dock-walls')) { e.preventDefault(); wallCard(TYPES.find(t => href === site(t))); return; }
+  if (a.closest('.dock-walls') && !a.classList.contains('tile')) { e.preventDefault(); wallCard(TYPES.find(t => href === site(t))); return; }
   if (href.startsWith('#')) { closeWall(); return; }
   if (href.startsWith('../')) { e.preventDefault(); openWall(href); return; }
   a.target = '_blank'; a.rel = 'noopener';

@@ -281,3 +281,9 @@ body.viewing { overflow: hidden; }
 .card .wallimg { display: block; width: 100%; height: auto; max-height: 150px; object-fit: cover; object-position: left center; border-radius: 10px; margin-bottom: .6rem; }
 .legend .chip[data-allw] { opacity: 1; font-weight: 600; border-color: var(--ink); }  /* the way back to every wall never looks switched off */
 .legend .chip[data-allw][aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* the chosen wall's line in the menu opens into its tile */
+.dock-walls .open { margin: .3rem 0 .6rem; }
+.dock-walls .open .tile { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0; border-radius: 14px; color: #fff; }
+.dock-walls .open .tile:hover { background: var(--c); }
+.dock-walls .open .tile small { margin-left: 0; color: inherit; font-size: .8rem; }
+.dock-walls .open .tile b { font-size: 1.5rem; }
