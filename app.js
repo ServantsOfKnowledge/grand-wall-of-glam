@@ -93,7 +93,7 @@ $('lit').onclick = nextLit;
 
 // ---- the whole-world map drifts sideways, like a turning globe, until someone drags it. Drawn once, slid as a picture.
 const base = document.createElement('canvas');
-let drift = !matchMedia('(prefers-reduced-motion: reduce)').matches, off = 0, based = false, mdrag = null, dragged = false;
+let drift = true, off = 0, based = false, mdrag = null, dragged = false;
 function blit() {
   const cv = $('cv'), g = cv.getContext('2d'), w = cv.width, o = Math.round(off * w);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, cv.height); g.drawImage(base, o, 0); g.drawImage(base, o - w, 0);
