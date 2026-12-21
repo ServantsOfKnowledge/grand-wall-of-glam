@@ -326,8 +326,9 @@ function drawTop() {
   $('total').innerHTML = `<b>${all.toLocaleString()}</b> places in <b>${countries}</b> countries${loading ? ' <small>(world maps still loading…)</small>' : ''}`;
   $('tiles').innerHTML = TYPES.map(t => `<a class="tile" style="--c:${T[t].c}" href="${site(t)}"><img src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()">
     <span class="tb"><b>${count(t).toLocaleString()}</b> <span>${T[t].name.toLowerCase()}</span><small>${WALL.filter(a => a.t === t).length} hand-picked · open the Wall of ${T[t].name} ›</small></span></a>`).join('');
-  $('dock-walls').innerHTML = TYPES.map(t => `<li><a href="${site(t)}" style="--c:${T[t].c}"><i></i>Wall of ${T[t].name}<small>${count(t).toLocaleString()}</small></a></li>`).join('');
-  $('legend').innerHTML = TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
+  const allOn = on.size === TYPES.length;
+  $('dock-walls').innerHTML = `<li><a href="#map" data-allw style="--c:var(--ink)"${allOn ? ' aria-current="true"' : ''}><i></i>All four walls<small>${all.toLocaleString()}</small></a></li>` + TYPES.map(t => `<li><a href="${site(t)}" style="--c:${T[t].c}"><i></i>Wall of ${T[t].name}<small>${count(t).toLocaleString()}</small></a></li>`).join('');
+  $('legend').innerHTML = `<button type="button" class="chip" data-allw aria-pressed="${allOn}">All four</button>` + TYPES.map(t => `<button type="button" class="chip" style="--c:${T[t].c}" data-t="${t}" aria-pressed="${on.has(t)}"><i></i>${T[t].name}</button>`).join('');
 }
 
 // ---- timeline: histogram of founding years, then the hand-picked places oldest first
@@ -374,7 +375,8 @@ function drawAll() { drawFinder(); drawNews(); drawTop(); drawMap(); drawTimelin
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.t) { on.has(b.dataset.t) ? on.delete(b.dataset.t) : on.add(b.dataset.t); drawAll(); }
+  if ('allw' in b.dataset) showAll();
+  else if (b.dataset.t) { on.has(b.dataset.t) ? on.delete(b.dataset.t) : on.add(b.dataset.t); drawAll(); }
   else if (b.dataset.m) { month = +b.dataset.m; drawEvents(); }
   else if (b.dataset.y) { setYear(+b.dataset.y); $('map').scrollIntoView({ behavior: 'smooth' }); }
 });
@@ -452,13 +454,11 @@ function wallCard(t) {
   const card = $('card'); card.hidden = false;
   card.innerHTML = `<img class="wallimg" src="${site(t)}assets/og.png" alt="" width="1200" height="630" onerror="this.remove()"><h3>Wall of ${T[t].name}</h3>
     <p class="meta">${all.toLocaleString()} ${T[t].name.toLowerCase()} on the map · ${n} hand-picked</p>
-    <p class="acts"><a class="more" href="${site(t)}">Open the Wall of ${T[t].name} ›</a> <button type="button" class="chip" id="all-walls">Show all four walls</button></p>`;
+    <p class="acts"><a class="more" href="${site(t)}">Open the Wall of ${T[t].name} ›</a> <button type="button" class="chip" data-allw>Show all four walls</button></p>`;
   $('maphead').scrollIntoView({ behavior: 'smooth' });  // the map and the card together
 }
-document.addEventListener('click', e => {
-  if (e.target.id !== 'all-walls') return;
-  TYPES.forEach(t => on.add(t)); show(null); dock.querySelector('[aria-current]')?.removeAttribute('aria-current'); drawAll();
-});
+// Back to every wall at once: the "All four" chip, the menu's first line and the wall card's button.
+function showAll() { TYPES.forEach(t => on.add(t)); if ($('card').querySelector('.wallimg')) show(null); drawAll(); }
 addEventListener('keydown', e => { if (e.key === 'Escape') dock.classList.contains('open') ? setDock(false) : closeWall(); });
 addEventListener('popstate', () => { if (!location.hash.startsWith('#w=')) closeWall(); });  // inside The Project Wall, its Back steps pass through here too
 if (deep) addEventListener('load', () => openWall('../' + deep.slice(3)));
@@ -466,6 +466,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'), href = a?.getAttribute('href');
   if (!a || a.id === 'v-full') return;
   if (a.closest('.dock') && innerWidth < 1100) setDock(false);
+  if ('allw' in a.dataset) { e.preventDefault(); closeWall(); showAll(); $('maphead').scrollIntoView({ behavior: 'smooth' }); return; }
   if (a.closest('.dock-walls')) { e.preventDefault(); wallCard(TYPES.find(t => href === site(t))); return; }
   if (href.startsWith('#')) { closeWall(); return; }
   if (href.startsWith('../')) { e.preventDefault(); openWall(href); return; }
