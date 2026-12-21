@@ -287,3 +287,12 @@ body.viewing { overflow: hidden; }
 .dock-walls .open .tile:hover { background: var(--c); }
 .dock-walls .open .tile small { margin-left: 0; color: inherit; font-size: .8rem; }
 .dock-walls .open .tile b { font-size: 1.5rem; }
+/* places in the news: the chip, and the headlines in the map card; the map drifts, so a sideways drag is the map's */
+#cv { touch-action: pan-y; }
+.news-chip { border-color: #f0b429; }
+.newsprev { list-style: none; padding: 0; margin: .5rem 0; }
+.newsprev li { padding: .45rem 0; border-top: 1px solid var(--line); }
+.newsprev a { display: block; font-weight: 600; color: var(--ink); text-decoration: none; line-height: 1.35; }
+.newsprev a:hover { text-decoration: underline; }
+.newsprev small { display: block; color: var(--soft); }
+.news-chip[hidden] { display: none; }

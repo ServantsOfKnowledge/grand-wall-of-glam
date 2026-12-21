@@ -41,24 +41,74 @@ function drawMap() {
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
     g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
   }
+  for (const p of LIT) { const t = litT(p); if (!t) continue;  // places in the news glow
+    const x = X(p.lon), y = Y(p.lat), rr = 12 / s, glow = g.createRadialGradient(x, y, 0, x, y, rr);
+    glow.addColorStop(0, 'rgba(255,214,90,.95)'); glow.addColorStop(.35, 'rgba(255,184,40,.55)'); glow.addColorStop(1, 'rgba(255,170,0,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
+    g.fillStyle = T[t].c; g.beginPath(); g.arc(x, y, 3.2 / s, 0, 7); g.fill(); g.stroke();
+  }
   if (focus) { g.strokeStyle = css.getPropertyValue('--ink'); g.lineWidth = 2 / s; g.beginPath(); g.arc(X(focus.lon), Y(focus.lat), 9 / s, 0, 7); g.stroke(); }
   if (near) {  // you are here, and the circle being searched (1° of latitude ≈ 111 km; map units per degree are equal on both axes)
     g.strokeStyle = '#b3261e'; g.lineWidth = 1.5 / s; g.beginPath(); g.arc(X(near.lon), Y(near.lat), Math.max(4 / s, near.r / 111 * GEO.W / 360), 0, 7); g.stroke();
     g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X(near.lon), Y(near.lat), 4 / s, 0, 7); g.fill();
   }
   const at = PLACE.state ? `${PLACE.state}, ${PLACE.country}` : PLACE.country || PLACE.cont, named = PLACE.q ? ` matching “${PLACE.q}”` : '';
+  if (VIEW.k === 1 && (drift || off)) { base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0); based = true; blit(); }
   $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places' : `places founded by ${yr}`}${at ? ` in ${esc(at)}` : yr >= NOW ? ' today' : ''}${esc(named)}`;
 }
 
-function pick(e) {  // nearest wall place to a click, within 12 px
-  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W * VIEW.k, yr = year;
+function pick(e) {  // nearest wall place to a click, within 12 px; a glowing place in the news within 16 px wins
+  if (dragged) { dragged = false; return; }
+  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W * VIEW.k, yr = year, mx = unDrift(e.clientX - b.left), my = e.clientY - b.top;
+  let lit, ld = 256;
+  for (const p of LIT) if (litT(p)) {
+    const d = ((X(p.lon) - VIEW.x) * s - mx) ** 2 + ((Y(p.lat) - VIEW.y) * s - my) ** 2;
+    if (d < ld) { ld = d; lit = p; }
+  }
+  if (lit) return showLit(lit);
   let best, bd = 144;
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
-    const d = ((X(a.lon) - VIEW.x) * s - (e.clientX - b.left)) ** 2 + ((Y(a.lat) - VIEW.y) * s - (e.clientY - b.top)) ** 2;
+    const d = ((X(a.lon) - VIEW.x) * s - mx) ** 2 + ((Y(a.lat) - VIEW.y) * s - my) ** 2;
     if (d < bd) { bd = d; best = a; }
   }
   show(best);
 }
+
+// ---- places in the news: The Project Wall's daily data/news-places.json (places named in any wall's news), the four
+// walls' share of it. A glow on the map; tap for the headlines, each opening the story in a new tab.
+let LIT = [], litAt = -1;
+const litT = p => [p.w, ...(p.also || [])].find(t => on.has(t));  // the shown GLAM wall it is on, if any
+function showLit(p) {
+  focus = p; drawMap();
+  const t = litT(p), url = p.w === t && p.id ? link({ t, id: p.id }) : site(t), card = $('card');
+  card.hidden = false;
+  card.innerHTML = `<span class="tag" style="--c:${T[t].c}">${T[t].name.slice(0, -1).replace(/ie$/, 'y')}</span> <span class="tag" style="--c:#b7791f">✦ In the news</span><h3><a href="${url}">${esc(p.name)}</a></h3>
+    <ul class="newsprev">${p.news.slice(0, 3).map(n => `<li><a href="${esc(n.u)}">${esc(n.t)}</a><small>${esc(n.src)}${n.src ? ' · ' : ''}${new Date(n.d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></li>`).join('')}</ul>
+    <p class="acts"><a class="more" href="${url}">Open on the Wall of ${T[t].name} ›</a> <button type="button" class="chip" id="lit-next">Next in the news ›</button></p>`;
+  $('lit-next').onclick = nextLit;
+}
+function nextLit() { const shown = LIT.filter(litT); if (shown.length) showLit(shown[litAt = (litAt + 1) % shown.length]); }
+const drawLitBtn = () => { const n = LIT.filter(litT).length, b = $('lit'); b.hidden = !n; b.textContent = `✦ In the news (${n})`; };
+$('lit').onclick = nextLit;
+
+// ---- the whole-world map drifts sideways, like a turning globe, until someone drags it. Drawn once, slid as a picture.
+const base = document.createElement('canvas');
+let drift = !matchMedia('(prefers-reduced-motion: reduce)').matches, off = 0, based = false, mdrag = null, dragged = false;
+function blit() {
+  const cv = $('cv'), g = cv.getContext('2d'), w = cv.width, o = Math.round(off * w);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, cv.height); g.drawImage(base, o, 0); g.drawImage(base, o - w, 0);
+}
+const unDrift = mx => { if (VIEW.k !== 1 || !(drift || off)) return mx; const w = $('cv').clientWidth; return ((mx - off * w) % w + w) % w; };
+(function tickMap() { if (drift && based && VIEW.k === 1 && !document.hidden) { off = (off + 0.15 / 360) % 1; blit(); } requestAnimationFrame(tickMap); })();
+$('cv').addEventListener('pointerdown', e => { if (VIEW.k === 1) mdrag = { x: e.clientX, off, moved: false }; });
+$('cv').addEventListener('pointermove', e => {
+  if (!mdrag || !e.buttons) return;
+  const dx = e.clientX - mdrag.x;
+  if (!mdrag.moved && Math.abs(dx) > 4) { mdrag.moved = true; drift = false; }
+  if (mdrag.moved) { off = ((mdrag.off + dx / $('cv').clientWidth) % 1 + 1) % 1; if (!based) drawMap(); blit(); }
+});
+const mup = () => { if (mdrag) dragged = mdrag.moved; mdrag = null; };
+$('cv').addEventListener('pointerup', mup); $('cv').addEventListener('pointercancel', mup);
 
 function show(best) {
   const card = $('card');
@@ -371,7 +421,7 @@ function drawEvents() {
   $('evs').innerHTML = days.map(e => row(e, e.g)).join('') + at.join('') || `<li class="none">Nothing dated in ${MONTHS[month - 1]} yet.</li>`;
 }
 
-function drawAll() { drawFinder(); drawNews(); drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
+function drawAll() { drawLitBtn(); drawFinder(); drawNews(); drawTop(); drawMap(); drawTimeline(); drawEvents(); ruler.draw?.(); drawRail(); drawNear(); window.explore?.draw?.(); }
 
 // ---- wiring
 document.addEventListener('click', e => {
@@ -402,6 +452,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
     (d.days || []).forEach(e => DAYS.push({ ...e, g: t }));  // g: which wall; t is the event's title
   });
   await Promise.all(TYPES.map(t => json(site(t) + 'data/photos.json').then(d => { PHOTOS[t] = d; }).catch(() => {})));
+  json('../the-project-wall/data/news-places.json').then(d => { LIT = d.places.filter(p => [p.w, ...(p.also || [])].some(t => T[t])); drawLitBtn(); drawMap(); }).catch(() => {});
   await Promise.all(TYPES.map(t => json(site(t) + 'data/news.json').then(d => d.items.forEach(it => NEWS.push({ ...it, w: t }))).catch(() => {})));
   if (!WALL.length) $('total').textContent = 'Could not open the four walls. Check your connection and reload.';
   drawAll();
