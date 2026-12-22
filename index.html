@@ -54,8 +54,10 @@
       <button type="button" class="chip" id="f-clear" hidden>Clear</button>
     </div>
     <ul class="found" id="found" aria-live="polite" hidden></ul>
-    <div class="viewas" role="group" aria-label="Show the world as"><button type="button" class="chip" id="as-globe" aria-pressed="false">🌍 Globe</button><button type="button" class="chip" id="as-flat" aria-pressed="true">🗺 Flat map</button></div>
-    <p class="maphead" id="maphead" aria-live="polite"></p>
+    <div class="maprow">
+      <p class="maphead" id="maphead" aria-live="polite"></p>
+      <div class="viewas" role="group" aria-label="Show the world as"><button type="button" class="chip" id="as-globe" aria-pressed="false">🌍 Globe</button><button type="button" class="chip" id="as-flat" aria-pressed="true">🗺 Flat map</button></div>
+    </div>
     <div class="mapwrap">
       <canvas id="cv" role="img" aria-label="World map or globe of galleries, libraries, archives and museums"></canvas>
     </div>
