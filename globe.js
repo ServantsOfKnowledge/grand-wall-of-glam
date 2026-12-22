@@ -84,3 +84,5 @@ gcv.addEventListener('pointermove', e => {
 const gup = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; gdown = null; };
 gcv.addEventListener('pointerup', gup); gcv.addEventListener('pointercancel', gup);
 gcv.addEventListener('wheel', e => { if (!globe) return; e.preventDefault(); flight++; setDrift(false); gzoom(gk * Math.exp(-e.deltaY / 400)); }, { passive: false });
+
+setGlobe(true);  // the page opens on the globe; the flat map is one tap away
