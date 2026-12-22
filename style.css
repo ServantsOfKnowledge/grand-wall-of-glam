@@ -296,3 +296,11 @@ body.viewing { overflow: hidden; }
 .newsprev a:hover { text-decoration: underline; }
 .newsprev small { display: block; color: var(--soft); }
 .news-chip[hidden] { display: none; }
+/* Globe / Flat map switch */
+.viewas { display: flex; justify-content: center; gap: .4rem; margin: .8rem 0; }
+.viewas .chip { min-height: 40px; }
+.viewas .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mapwrap.round { max-width: 680px; margin-inline: auto; border-color: transparent; background: none; }
+.mapwrap.round #cv { touch-action: none; cursor: grab; }
+.mapwrap.round #cv:active { cursor: grabbing; }
+#spin[hidden] { display: none; }

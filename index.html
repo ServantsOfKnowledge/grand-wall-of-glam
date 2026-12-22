@@ -28,7 +28,7 @@
   <button type="button" class="dock-tab" id="dock-tab" aria-controls="dock" aria-expanded="false" title="Walls: tap, or slide out"><span>Walls</span></button>
   <div class="dock-panel">
     <div class="dock-head"><b>Grand Wall of GLAM</b><button type="button" id="dock-side" title="Move to the other side" aria-label="Move the menu to the other side">⇄</button><button type="button" id="dock-close" aria-label="Close the menu">×</button></div>
-    <nav class="dock-sections" aria-label="Sections"><a href="#map">🗺 Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#news">News</a><a href="#about">About</a></nav>
+    <nav class="dock-sections" aria-label="Sections"><a href="#map">🗺 Map</a><a href="#explore">Explore</a><a href="#timeline">Timeline</a><a href="#events">Events</a><a href="#news">News</a><a href="#halls">The four walls</a><a href="#about">About</a></nav>
     <p class="dock-label">The walls</p>
     <ul class="dock-walls" id="dock-walls"></ul>
   </div>
@@ -39,7 +39,6 @@
     <h1>The world’s galleries, libraries, archives and museums, on one grand wall</h1>
     <p class="sub">Every place from the four walls on one map, when each was founded, and the days and events where you can meet them. Fed straight from the four walls, so it stays up to date by itself.</p>
     <p class="total" id="total" role="status">Opening the Wall of Galleries, the Wall of Libraries, the Wall of Archives and the Wall of Museums…</p>
-    <div class="tiles" id="tiles"></div>
   </section>
 
   <section id="map" class="band">
@@ -55,13 +54,14 @@
       <button type="button" class="chip" id="f-clear" hidden>Clear</button>
     </div>
     <ul class="found" id="found" aria-live="polite" hidden></ul>
+    <div class="viewas" role="group" aria-label="Show the world as"><button type="button" class="chip" id="as-globe" aria-pressed="false">🌍 Globe</button><button type="button" class="chip" id="as-flat" aria-pressed="true">🗺 Flat map</button></div>
     <p class="maphead" id="maphead" aria-live="polite"></p>
     <div class="mapwrap">
-      <canvas id="cv" role="img" aria-label="World map of galleries, libraries, archives and museums"></canvas>
+      <canvas id="cv" role="img" aria-label="World map or globe of galleries, libraries, archives and museums"></canvas>
     </div>
     <div class="card" id="card" hidden></div>
     <div id="ruler" class="time-ruler"></div>
-    <div class="toolbar"><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button><button type="button" class="chip" id="near-me">📍 Near me</button><button type="button" class="chip news-chip" id="lit" hidden></button>
+    <div class="toolbar"><button type="button" class="chip" id="spin" hidden>❚❚ Stop</button><button type="button" id="play">▶ Play the centuries</button><button type="button" class="chip" id="today">Today</button><button type="button" class="chip" id="near-me">📍 Near me</button><button type="button" class="chip news-chip" id="lit" hidden></button>
       <select id="f-radius" class="chip" aria-label="Distance from you" hidden><option value="5">within 5 km</option><option value="10">within 10 km</option><option value="25" selected>within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="250">within 250 km</option></select></div>
     <div class="nearby" id="nearby" aria-live="polite"></div>
     <div class="rail" id="rail" role="list" aria-label="Places founded around this year"></div>
@@ -90,6 +90,11 @@
   <section id="news" class="band">
     <div class="head"><h2>News from the four walls</h2><p class="sub" id="newsnote">Collected every day from public news feeds by each wall.</p></div>
     <ul class="news" id="newslist"></ul>
+  </section>
+
+  <section id="halls" class="band">
+    <div class="head"><h2>The four walls</h2><p class="sub">Each wall has its own map, stories and days to visit.</p></div>
+    <div class="tiles" id="tiles"></div>
   </section>
 
   <section id="about" class="band about">
@@ -133,6 +138,7 @@
 <footer class="sok"><span><img class="sok-logo" src="assets/sok-logo.png" alt="" width="24" height="24">A project of <a href="https://servantsofknowledge.in/">Servants of Knowledge</a><span class="tagline">: <i>Scanning is the new spinning.</i> Building India’s public library from the ground up.</span></span> <a class="give" href="https://servantsofknowledge.in/">♥ Support<span class="tagline">&nbsp;Servants of Knowledge</span></a></footer>
 <script src="geo.js"></script>
 <script src="app.js"></script>
+<script src="globe.js"></script>
 <script src="explore.js"></script>
 <script src="invite.js" defer></script>
 </body>

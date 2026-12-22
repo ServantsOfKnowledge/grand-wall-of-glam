@@ -24,51 +24,63 @@ const X = lon => (lon + 180) / 360 * GEO.W, Y = lat => (GEO.N - lat) / (GEO.N - 
 const LAND = Object.values(GEO.countries).map(d => new Path2D(d));
 const shown = (y, yr) => yr >= NOW || (y != null && y <= yr);
 
+let globe = false, S = 1;  // globe: the turning globe (globe.js) is up instead of the flat map; S: the flat map's pixels per map unit
+const at = (lat, lon) => globe ? gproj(lon, lat) : [(X(lon) - VIEW.x) * S, (Y(lat) - VIEW.y) * S, true];  // -> [x, y, visible] on the canvas
+
 function drawMap() {
-  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, s0 = w / GEO.W, s = s0 * VIEW.k, yr = year, g = cv.getContext('2d');
-  cv.width = w * r; cv.height = GEO.H * s0 * r; cv.style.height = GEO.H * s0 + 'px';
-  g.setTransform(r * s, 0, 0, r * s, -VIEW.x * r * s, -VIEW.y * r * s);
+  const cv = $('cv'), r = devicePixelRatio || 1, w = cv.clientWidth, h = globe ? w : w * GEO.H / GEO.W, yr = year, g = cv.getContext('2d');
+  S = w / GEO.W * VIEW.k;
+  cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px';
   const css = getComputedStyle(document.body);
-  g.fillStyle = css.getPropertyValue('--land'); LAND.forEach(p => g.fill(p));
+  g.fillStyle = css.getPropertyValue('--land');
+  if (globe) { g.setTransform(r, 0, 0, r, 0, 0); globeLand(g, w, css.getPropertyValue('--line')); }
+  else { g.setTransform(r * S, 0, 0, r * S, -VIEW.x * r * S, -VIEW.y * r * S); LAND.forEach(p => g.fill(p)); g.setTransform(r, 0, 0, r, 0, 0); }
   let n = 0;
-  const dot = Math.max(0.9, 1.6 / s);
+  const dot = globe ? Math.max(1.3, Math.min(3, gk * 1.1)) : Math.max(0.9 * S, 1.6);
+  const disc = (x, y, rr) => { g.beginPath(); g.arc(x, y, rr, 0, 7); };
   g.globalAlpha = 0.5;
   for (const t of TYPES) if (on.has(t)) {
     g.fillStyle = T[t].c;
-    for (const p of WORLD[t] || []) if (shown(p[2], yr) && inW(p)) { g.fillRect(X(p[1]) - dot / 2, Y(p[0]) - dot / 2, dot, dot); n++; }
+    for (const p of WORLD[t] || []) if (shown(p[2], yr) && inW(p)) { const [x, y, v] = at(p[0], p[1]); if (v) g.fillRect(x - dot / 2, y - dot / 2, dot, dot); n++; }
   }
-  g.globalAlpha = 1; g.strokeStyle = css.getPropertyValue('--paper'); g.lineWidth = 1 / s;
+  g.globalAlpha = 1; g.strokeStyle = css.getPropertyValue('--paper'); g.lineWidth = 1;
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
-    g.fillStyle = T[a.t].c; g.beginPath(); g.arc(X(a.lon), Y(a.lat), 3.2 / s, 0, 7); g.fill(); g.stroke(); n++;
+    const [x, y, v] = at(a.lat, a.lon); n++;
+    if (v) { g.fillStyle = T[a.t].c; disc(x, y, 3.2); g.fill(); g.stroke(); }
   }
   for (const p of LIT) { const t = litT(p); if (!t) continue;  // places in the news glow
-    const x = X(p.lon), y = Y(p.lat), rr = 12 / s, glow = g.createRadialGradient(x, y, 0, x, y, rr);
+    const [x, y, v] = at(p.lat, p.lon);
+    if (!v) continue;
+    const glow = g.createRadialGradient(x, y, 0, x, y, 12);
     glow.addColorStop(0, 'rgba(255,214,90,.95)'); glow.addColorStop(.35, 'rgba(255,184,40,.55)'); glow.addColorStop(1, 'rgba(255,170,0,0)');
-    g.fillStyle = glow; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
-    g.fillStyle = T[t].c; g.beginPath(); g.arc(x, y, 3.2 / s, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = glow; disc(x, y, 12); g.fill();
+    g.fillStyle = T[t].c; disc(x, y, 3.2); g.fill(); g.stroke();
   }
-  if (focus) { g.strokeStyle = css.getPropertyValue('--ink'); g.lineWidth = 2 / s; g.beginPath(); g.arc(X(focus.lon), Y(focus.lat), 9 / s, 0, 7); g.stroke(); }
+  if (focus) { const [x, y, v] = at(focus.lat, focus.lon); if (v) { g.strokeStyle = css.getPropertyValue('--ink'); g.lineWidth = 2; disc(x, y, 9); g.stroke(); } }
   if (near) {  // you are here, and the circle being searched (1° of latitude ≈ 111 km; map units per degree are equal on both axes)
-    g.strokeStyle = '#b3261e'; g.lineWidth = 1.5 / s; g.beginPath(); g.arc(X(near.lon), Y(near.lat), Math.max(4 / s, near.r / 111 * GEO.W / 360), 0, 7); g.stroke();
-    g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X(near.lon), Y(near.lat), 4 / s, 0, 7); g.fill();
+    const [x, y, v] = at(near.lat, near.lon);
+    if (v) { g.strokeStyle = g.fillStyle = '#b3261e'; g.lineWidth = 1.5; disc(x, y, Math.max(4, globe ? near.r / 6371 * grad : near.r / 111 * GEO.W / 360 * S)); g.stroke(); disc(x, y, 4); g.fill(); }
   }
-  const at = PLACE.state ? `${PLACE.state}, ${PLACE.country}` : PLACE.country || PLACE.cont, named = PLACE.q ? ` matching “${PLACE.q}”` : '';
-  if (VIEW.k === 1 && (drift || off)) { base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0); based = true; blit(); }
-  $('maphead').innerHTML = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places' : `places founded by ${yr}`}${at ? ` in ${esc(at)}` : yr >= NOW ? ' today' : ''}${esc(named)}`;
+  const area = PLACE.state ? `${PLACE.state}, ${PLACE.country}` : PLACE.country || PLACE.cont, named = PLACE.q ? ` matching “${PLACE.q}”` : '';
+  if (!globe && VIEW.k === 1) { base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0); based = true; blit(); }
+  const head = `<b>${n.toLocaleString()}</b> ${yr >= NOW ? 'places' : `places founded by ${yr}`}${area ? ` in ${esc(area)}` : yr >= NOW ? ' today' : ''}${esc(named)}`;
+  if (drawMap.head !== head) $('maphead').innerHTML = drawMap.head = head;  // the globe redraws all the time; the words only when they change
+  if (globe) aim();
 }
 
 function pick(e) {  // nearest wall place to a click, within 12 px; a glowing place in the news within 16 px wins
   if (dragged) { dragged = false; return; }
-  const cv = $('cv'), b = cv.getBoundingClientRect(), s = cv.clientWidth / GEO.W * VIEW.k, yr = year, mx = unDrift(e.clientX - b.left), my = e.clientY - b.top;
+  const cv = $('cv'), b = cv.getBoundingClientRect(), yr = year, mx = unDrift(e.clientX - b.left), my = e.clientY - b.top;
+  const gap = p => { const [x, y, v] = at(p.lat, p.lon); return v ? (x - mx) ** 2 + (y - my) ** 2 : Infinity; };
   let lit, ld = 256;
   for (const p of LIT) if (litT(p)) {
-    const d = ((X(p.lon) - VIEW.x) * s - mx) ** 2 + ((Y(p.lat) - VIEW.y) * s - my) ** 2;
+    const d = gap(p);
     if (d < ld) { ld = d; lit = p; }
   }
-  if (lit) return showLit(lit);
+  if (lit) { if (globe) aimed = lit; return showLit(lit); }  // already in sight: a tap doesn't stop the globe
   let best, bd = 144;
   for (const a of WALL) if (on.has(a.t) && shown(a.founded, yr) && inA(a)) {
-    const d = ((X(a.lon) - VIEW.x) * s - mx) ** 2 + ((Y(a.lat) - VIEW.y) * s - my) ** 2;
+    const d = gap(a);
     if (d < bd) { bd = d; best = a; }
   }
   show(best);
@@ -98,13 +110,20 @@ function blit() {
   const cv = $('cv'), g = cv.getContext('2d'), w = cv.width, o = Math.round(off * w);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, cv.height); g.drawImage(base, o, 0); g.drawImage(base, o - w, 0);
 }
-const unDrift = mx => { if (VIEW.k !== 1 || !(drift || off)) return mx; const w = $('cv').clientWidth; return ((mx - off * w) % w + w) % w; };
-(function tickMap() { if (drift && based && VIEW.k === 1 && !document.hidden) { off = (off + 0.15 / 360) % 1; blit(); } requestAnimationFrame(tickMap); })();
-$('cv').addEventListener('pointerdown', e => { if (VIEW.k === 1) mdrag = { x: e.clientX, off, moved: false }; });
+const unDrift = mx => { if (globe || VIEW.k !== 1) return mx; const w = $('cv').clientWidth; return ((mx - off * w) % w + w) % w; };
+function setDrift(v) { drift = v; $('spin').textContent = v ? '❚❚ Stop' : '▶ Turn'; }
+(function tickMap() {
+  if (drift && !document.hidden) {
+    if (globe) { if ($('cv').getBoundingClientRect().bottom > 0) { glon -= 0.15; drawMap(); } }  // rests while it is scrolled out of sight
+    else if (based && VIEW.k === 1) { off = (off + 0.15 / 360) % 1; blit(); }
+  }
+  requestAnimationFrame(tickMap);
+})();
+$('cv').addEventListener('pointerdown', e => { dragged = false; if (!globe && VIEW.k === 1) mdrag = { x: e.clientX, off, moved: false }; });
 $('cv').addEventListener('pointermove', e => {
   if (!mdrag || !e.buttons) return;
   const dx = e.clientX - mdrag.x;
-  if (!mdrag.moved && Math.abs(dx) > 4) { mdrag.moved = true; drift = false; }
+  if (!mdrag.moved && Math.abs(dx) > 4) { mdrag.moved = true; setDrift(false); }
   if (mdrag.moved) { off = ((mdrag.off + dx / $('cv').clientWidth) % 1 + 1) % 1; if (!based) drawMap(); blit(); }
 });
 const mup = () => { if (mdrag) dragged = mdrag.moved; mdrag = null; };
@@ -337,6 +356,7 @@ function fit() {  // zoom to the chosen continent, country or state; middle 96% 
 function setPlace(change) {
   PLACE = { ...PLACE, ...change }; focus = null; show(null);
   fit();  // every change re-frames the map, so Clear and "All" zoom back out to the world
+  if (globe) globeFit();
   drawFinder(); drawMap(); ruler.draw?.(); drawRail();
 }
 let typing;
