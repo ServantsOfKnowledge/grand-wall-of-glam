@@ -16,6 +16,12 @@ const json = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(
 let NEWS = [], focus = null, near = null, HIDDEN = [], WALL = [], DAYS = [], FOUNDED = {}, month = new Date().getMonth() + 1, year = NOW;
 const WORLD = {}, on = new Set(TYPES);   // WORLD[t]: [lat, lon, year|undefined, country, name, qid, city, state], wall places left out
 let PLACE = { q: '', cont: '', country: '', state: '' }, CONT = {}, VIEW = { x: 0, y: 0, k: 1 };  // the finder's choice, country -> continent, map zoom
+// one name per country (same list as The Project Wall's app.js): other spellings and new names of the same country, and cities, states or regions the data gives as a country. Old countries (Soviet Union, Prussia…) count on their own.
+const SAME = { Czechia: 'Czech Republic', "People's Republic of China": 'China', 'Republic of Ireland': 'Ireland', 'Kingdom of the Netherlands': 'Netherlands', 'Kingdom of Denmark': 'Denmark', Swaziland: 'Eswatini', 'East Timor': 'Timor-Leste', 'Guinea Bissau': 'Guinea-Bissau', 'S. Sudan': 'South Sudan', 'British Raj': 'British India', 'Kingdom of Prussia': 'Prussia', 'Czechoslovak Republic': 'Czechoslovakia', 'Czechoslovak Socialist Republic': 'Czechoslovakia',
+  'Occupied Palestinian territory': 'Palestine', 'Palestinian National Authority': 'Palestine', 'West Bank': 'Palestine', 'Gaza Strip': 'Palestine',
+  Paris: 'France', Orvieto: 'Italy', 'Kuwait City': 'Kuwait', 'La Paz': 'Bolivia', 'Port Sunlight': 'United Kingdom', Hawaii: 'United States', Illinois: 'United States', 'British Columbia': 'Canada', Puebla: 'Mexico', 'State of Mexico': 'Mexico', 'Canary Islands': 'Spain',
+  'Federation of Bosnia and Herzegovina': 'Bosnia and Herzegovina', 'Republika Srpska': 'Bosnia and Herzegovina', 'German cruiser Deutschland': 'Germany', Borneo: '' };
+const country = c => { c = (c || '').replace(/^The /, ''); return /^Q\d+$/.test(c) ? '' : SAME[c] ?? c; };  // Q…: a Wikidata id with no name yet
 const inPlace = (country, state, name) => (!PLACE.cont || CONT[country] === PLACE.cont) && (!PLACE.country || country === PLACE.country) && (!PLACE.state || state === PLACE.state) && (!PLACE.q || String(name).toLowerCase().includes(PLACE.q));
 const inA = a => inPlace(a.country, a.state, a.name), inW = p => inPlace(p[3], p[7], p[4]);
 
@@ -468,7 +474,7 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
   walls.forEach((d, i) => {
     const t = TYPES[i];
     if (!d) return;
-    d[t].forEach(a => WALL.push({ ...a, t, events: a.events || [], founded: a.founded ?? FOUNDED[t]?.[a.wikidata] }));
+    d[t].forEach(a => WALL.push({ ...a, country: country(a.country), t, events: a.events || [], founded: a.founded ?? FOUNDED[t]?.[a.wikidata] }));
     (d.days || []).forEach(e => DAYS.push({ ...e, g: t }));  // g: which wall; t is the event's title
   });
   await Promise.all(TYPES.map(t => json(site(t) + 'data/photos.json').then(d => { PHOTOS[t] = d; }).catch(() => {})));
@@ -488,9 +494,9 @@ $('walls').innerHTML = TYPES.map(t => `<a href="${site(t)}">Wall of ${T[t].name}
       for (const r of d[t] || []) {
         if (onWall.has(r[q]) || seenQ.has(r[q]) || dup(r[n], r[la], r[lo])) continue;
         if (r[q]) seenQ.add(r[q]);
-        rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], r[c], r[n], r[q], r[ct] || '', r[st] || '']);
+        rows.push([r[la], r[lo], FOUNDED[t]?.[r[q]], country(r[c]), r[n], r[q], r[ct] || '', r[st] || '']);
       }
-      if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: r[c], type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
+      if (d === files[1]) { const ty = f.indexOf('type'), u = f.indexOf('url'); for (const r of d[t] || []) HIDDEN.push({ t, name: r[n], city: r[ct], state: r[st], country: country(r[c]), type: r[ty], url: r[u], lat: r[la], lon: r[lo], q: r[q] }); }
     }
     WORLD[t] = rows;
   });

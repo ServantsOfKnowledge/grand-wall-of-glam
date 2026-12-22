@@ -44,10 +44,10 @@ const WAVES = [
   [1949, 'Newly independent India builds national institutions: the National Museum (1949) and, soon after, the National Gallery of Modern Art (1954).'],
   [1996, 'The Internet Archive starts saving the web. Archives and libraries begin putting their collections online for anyone to read.'],
 ];
-const GAPALIAS = { 'United States of America': ['United States'], China: ['China', "People's Republic of China"], Czechia: ['Czechia', 'Czech Republic'], 'Bosnia and Herz.': ['Bosnia and Herzegovina'],
+const GAPALIAS = { 'United States of America': ['United States'], Czechia: ['Czech Republic'], 'Bosnia and Herz.': ['Bosnia and Herzegovina'],
   'Central African Rep.': ['Central African Republic'], Congo: ['Republic of the Congo'], "Côte d'Ivoire": ['Ivory Coast', "Côte d'Ivoire"], 'Dem. Rep. Congo': ['Democratic Republic of the Congo'],
-  'Dominican Rep.': ['Dominican Republic'], 'Eq. Guinea': ['Equatorial Guinea'], 'Falkland Is.': ['Falkland Islands'], Gambia: ['The Gambia'], Macedonia: ['North Macedonia'], 'N. Cyprus': ['Northern Cyprus'],
-  'S. Sudan': ['South Sudan'], 'Solomon Is.': ['Solomon Islands'], 'W. Sahara': ['Western Sahara'], eSwatini: ['Eswatini'], Bahamas: ['The Bahamas'] };
+  'Dominican Rep.': ['Dominican Republic'], 'Eq. Guinea': ['Equatorial Guinea'], 'Falkland Is.': ['Falkland Islands'], Macedonia: ['North Macedonia'], 'N. Cyprus': ['Northern Cyprus'],
+  'S. Sudan': ['South Sudan'], 'Solomon Is.': ['Solomon Islands'], 'W. Sahara': ['Western Sahara'], eSwatini: ['Eswatini'] };
 
 const X_TABS = [
   ['born', '🎂 Born the same year'], ['today', '📅 On this day'], ['oldest', '🏛 Oldest near me'], ['walk', '🚶 Walk through a city'], ['waves', '🌊 Waves of founding'],
